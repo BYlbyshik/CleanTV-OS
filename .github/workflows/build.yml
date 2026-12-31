@@ -31,7 +31,8 @@ jobs:
           set -euo pipefail
           apk=launcher/app/build/outputs/apk/release/app-release-unsigned.apk
           test "$(stat -c %s "$apk")" -lt 15000000
-          printf '%s\n' android.permission.ACCESS_NETWORK_STATE android.permission.INTERNET > "$RUNNER_TEMP/expected-permissions"
+          printf '%s\n' android.permission.ACCESS_NETWORK_STATE android.permission.FOREGROUND_SERVICE \
+            android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED android.permission.INTERNET > "$RUNNER_TEMP/expected-permissions"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" |
             sed -n "s/^uses-permission[^:]*: name='\([^']*\)'.*/\1/p" |
             LC_ALL=C sort -u > "$RUNNER_TEMP/apk-permissions"

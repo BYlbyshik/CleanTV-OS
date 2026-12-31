@@ -358,6 +358,7 @@ class SetupActivity : Activity() {
     private fun counts(a: Int, b: Int, c: Int) = getString(R.string.as_summary, a, b, c)
     private fun backgroundApps() {
         val chosen = store.selected
+        if (PrivacyShield.state.active) note(str(R.string.shield_care), true)
         note(str(R.string.as_care_note))
         action(str(R.string.as_pick), chosen.size.toString() + " / 8") { picking = true; render() }
         if (chosen.isNotEmpty()) {

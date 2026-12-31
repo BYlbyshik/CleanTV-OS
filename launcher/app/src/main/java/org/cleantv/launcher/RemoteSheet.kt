@@ -22,6 +22,7 @@ internal data class SheetRow(
     val icon: Int? = null,
     val sample: Int? = null,
     val marked: Boolean = false,
+    val summary: String? = null,
     val open: () -> Unit
 )
 
@@ -33,7 +34,8 @@ internal class RemoteSheet(
     private val subtitle: String,
     private val rows: List<SheetRow>,
     private val position: Int,
-    private val parent: (() -> Unit)?
+    private val parent: (() -> Unit)?,
+    private val wide: Boolean = false
 ) : Dialog(host, android.R.style.Theme_Material_Dialog_NoActionBar) {
     private fun px(v: Int) = host.px(v)
     private fun column() = LinearLayout(host).apply { orientation = LinearLayout.VERTICAL }
@@ -50,6 +52,7 @@ internal class RemoteSheet(
     private inner class Option : LinearLayout(host) {
         private val icon = ImageView(host)
         private val name = label(15, palette.text, true)
+        private val summary = label(12, palette.quiet)
         private val value = label(13, palette.quiet)
         private val arrow = ImageView(host)
         private val active = shape(palette.accent, px(13))
@@ -60,7 +63,12 @@ internal class RemoteSheet(
             setPadding(px(12), 0, px(12), 0)
             layoutParams = AbsListView.LayoutParams(-1, px(46))
             addView(icon, LayoutParams(px(22), px(22)).apply { marginEnd = px(10) })
-            addView(name, LayoutParams(0, -1, 1f))
+            val copy = column().apply {
+                gravity = Gravity.CENTER_VERTICAL
+                addView(name, -1, px(21))
+                addView(summary, -1, px(17))
+            }
+            addView(copy, LayoutParams(0, -1, 1f))
             value.maxWidth = px(135)
             addView(value, LayoutParams(-2, -1).apply { marginStart = px(4) })
             addView(arrow, LayoutParams(px(16), px(16)).apply { marginStart = px(8) })
@@ -68,6 +76,9 @@ internal class RemoteSheet(
 
         fun bind(row: SheetRow) {
             name.text = row.title
+            summary.text = row.summary
+            summary.visibility = if (row.summary.isNullOrBlank()) GONE else VISIBLE
+            layoutParams.height = px(if (row.summary.isNullOrBlank()) 46 else 54)
             value.text = row.value
             value.visibility = if (row.value == null) GONE else VISIBLE
             icon.visibility = if (row.icon != null || row.sample != null) VISIBLE else GONE
@@ -87,6 +98,7 @@ internal class RemoteSheet(
             name.setTextColor(fore)
             icon.setColorFilter(if (selected) fore else palette.accent)
             value.setTextColor(if (selected) fore else palette.quiet)
+            summary.setTextColor(if (selected) fore else palette.quiet)
             arrow.setColorFilter(if (selected || marked) fore else palette.quiet)
         }
 
@@ -168,7 +180,7 @@ internal class RemoteSheet(
         show()
         window.attributes = window.attributes.apply {
             x = px(16)
-            width = px(388)
+            width = px(if (wide) 450 else 388)
             height = px(500)
         }
         list.requestFocus()

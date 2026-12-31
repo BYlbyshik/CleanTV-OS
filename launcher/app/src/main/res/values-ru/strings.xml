@@ -5,7 +5,6 @@
     <string name="all_apps">Все приложения</string>
     <string name="inputs">Источники</string>
     <string name="tune">Оформление</string>
-    <string name="system">Настройки Android</string>
     <string name="add">Добавить</string>
     <string name="add_help">Выберите приложение и удерживайте OK, чтобы добавить в избранное.</string>
     <string name="hold">Удерживайте OK для настройки</string>

@@ -84,10 +84,11 @@ internal object AutoCare {
     fun onHome(activity: MainActivity) {
         val context = activity.applicationContext
         val store = SetupStore(context)
-        if (!store.auto) return
+        if (!store.auto || PrivacyShield.state.active) return
         val window = activity.window.decorView
         window.postDelayed({
-            if (!window.hasWindowFocus() || !window.isShown || !store.auto) return@postDelayed
+            if (!window.hasWindowFocus() || !window.isShown || !store.auto ||
+                PrivacyShield.state.active) return@postDelayed
             val now = System.currentTimeMillis()
             val last = store.prefs.getLong("last", 0)
             if (now - last in 0 until store.interval * 60_000L || !pending.compareAndSet(false, true)) return@postDelayed

@@ -63,6 +63,8 @@ class MainActivity : Activity() {
     private var failed = false
     private var moving: String? = null
     private var dialog: android.app.Dialog? = null
+    private var controlToken = 0
+    private var resumed = false
 
     private val packages = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -104,6 +106,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        resumed = true
         homeFocused = hasWindowFocus()
         network()
         AutoCare.onHome(this)
@@ -111,12 +114,15 @@ class MainActivity : Activity() {
     }
 
     override fun onPause() {
+        resumed = false
+        controlToken++
         homeFocused = false
         super.onPause()
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        controlToken++
         dialog?.dismiss()
         cancelMove()
         page = look.startup
@@ -330,7 +336,7 @@ class MainActivity : Activity() {
         header.gap(10)
         header.addView(button(R.string.tune, R.drawable.tune) { personalise() }, px(40), px(40))
         header.gap(10)
-        header.addView(button(R.string.system, R.drawable.settings) { open(Intent(Settings.ACTION_SETTINGS)) }, px(40), px(40))
+        header.addView(button(R.string.ctl_title, R.drawable.settings) { controls() }, px(40), px(40))
         header.gap(5)
         root.addView(header, -1, px(46))
         hero = LinearLayout(this).apply {
@@ -396,7 +402,15 @@ class MainActivity : Activity() {
             setOnItemClickListener { _, _, i, _ -> activate(i) }
             setOnItemLongClickListener { _, _, i, _ -> menu(i); true }
             onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-                override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) = tiles.highlight()
+                override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                    tiles.highlight()
+                    if (page == 2) {
+                        hint.text = listOfNotNull(
+                            tiles.entries.getOrNull(position)?.connectionLabel?.let { getString(it) },
+                            getString(R.string.ctl_source_key)
+                        ).joinToString("  •  ")
+                    }
+                }
                 override fun onNothingSelected(parent: AdapterView<*>?) = tiles.highlight()
             }
             setOnFocusChangeListener { _, _ -> tiles.highlight() }
@@ -451,7 +465,8 @@ class MainActivity : Activity() {
         } else emptyList()
         hint.text = when {
             moving != null -> getString(R.string.move_help)
-            entries.isNotEmpty() && page != 2 -> getString(R.string.hold)
+            page == 2 -> getString(R.string.ctl_source_key)
+            entries.isNotEmpty() -> getString(R.string.hold)
             else -> ""
         }
         tiles.entries = entries + addButton
@@ -555,6 +570,8 @@ class MainActivity : Activity() {
             }
             if (delta != 0) shelf = shelf.move(page == 0, chosen, delta)
             render(shelf.visible(page == 0).indexOf(chosen))
+        } else if (key == KeyEvent.KEYCODE_TV_INPUT || (key == KeyEvent.KEYCODE_MENU && page == 2)) {
+            if (event.repeatCount == 0) controls(ControlPage.INPUTS)
         } else if (key == KeyEvent.KEYCODE_MENU) {
             if (grid.isFocused && page != 2 && tiles.entries.getOrNull(grid.selectedItemPosition)?.id != null)
                 menu(grid.selectedItemPosition)
@@ -576,9 +593,36 @@ class MainActivity : Activity() {
         return true
     }
 
+    private fun controls(target: ControlPage = ControlPage.MAIN) {
+        val token = ++controlToken
+        val panel = TvControls(this, ::controlSheet, { open(it) }, ::controls, { personalise() })
+        val waiting = Runnable {
+            if (resumed && token == controlToken && !isDestroyed) notify(R.string.ctl_loading)
+        }
+        val view = root
+        view.postDelayed(waiting, 400L)
+        worker.execute {
+            val loaded = runCatching { panel.read() }.isSuccess
+            runOnUiThread {
+                view.removeCallbacks(waiting)
+                if (token != controlToken || !resumed || isFinishing || isDestroyed || dialog?.isShowing == true)
+                    return@runOnUiThread
+                if (loaded) panel.show(target) else notify(R.string.unavailable)
+            }
+        }
+    }
+
+    private fun controlSheet(page: ControlView) {
+        if (isDestroyed || isFinishing || page.rows.isEmpty()) return
+        dialog?.dismiss()
+        dialog = RemoteSheet(this, palette, page.title, page.hint, page.rows, page.selected, page.back,
+            wide = true).also { it.display() }
+    }
+
     private fun sheet(title: String, help: Int, rows: List<SheetRow>, index: Int = 0,
                       back: (() -> Unit)? = null) {
         if (rows.isEmpty() || isDestroyed || isFinishing) return
+        controlToken++
         dialog?.dismiss()
         dialog = RemoteSheet(this, palette, title, getString(help), rows, index, back).also { it.display() }
     }
@@ -733,6 +777,11 @@ class MainActivity : Activity() {
             }
             else -> {
                 action(R.string.home_setup, R.drawable.home_magic) { openSetup() }
+                action(R.string.ctl_title, R.drawable.settings) { controls() }
+                action(R.string.ctl_privacy, R.drawable.ctl_shield,
+                    if (PrivacyShield.state.active) getString(R.string.ctl_active) else null) {
+                    open(Intent(this, PrivacyActivity::class.java))
+                }
                 group(R.string.home_style, R.drawable.home_look)
                 group(R.string.home_display, R.drawable.home_clock)
                 group(R.string.home_layout, R.drawable.grid)
@@ -754,7 +803,6 @@ class MainActivity : Activity() {
                     }
                 }
                 action(R.string.home, R.drawable.home_place) { homePicker() }
-                action(R.string.system, R.drawable.settings) { open(Intent(Settings.ACTION_SETTINGS)) }
                 val licenseIndex = actions.size
                 action(R.string.home_licenses, R.drawable.input) { licenses { resume(licenseIndex) } }
                 R.string.home_direct

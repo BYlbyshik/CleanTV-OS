@@ -18,7 +18,8 @@ internal data class Entry(
     val title: String,
     val intent: Intent?,
     val app: ResolveInfo? = null,
-    val symbol: Int = R.drawable.tv
+    val symbol: Int = R.drawable.tv,
+    val connectionLabel: Int? = null
 ) {
     val id: String? get() = app?.activityInfo?.packageName
 }
@@ -46,9 +47,9 @@ internal fun Context.applications(): Map<String, Entry> {
 
 internal fun Context.inputs(): List<Entry> {
     val sources = mutableListOf<Entry>()
-    val tv = getSystemService(TvInputManager::class.java)
+    val tv = getSystemService(TvInputManager::class.java) ?: return emptyList()
     var tuner = false
-    val available = runCatching { tv?.tvInputList }.getOrNull().orEmpty()
+    val available = runCatching { tv.tvInputList }.getOrNull().orEmpty()
     for (input in available) {
         try {
             if (android.os.Build.VERSION.SDK_INT >= 24 && input.isHidden(this)) continue
@@ -56,23 +57,40 @@ internal fun Context.inputs(): List<Entry> {
                 tuner = true
                 continue
             }
-            val custom = if (android.os.Build.VERSION.SDK_INT >= 24) input.loadCustomLabel(this) else null
-            val label = custom ?: input.loadLabel(this) ?: input.id
+            val custom = if (android.os.Build.VERSION.SDK_INT >= 24) runCatching {
+                input.loadCustomLabel(this)?.toString()
+            }.getOrNull() else null
+            val label = inputLabel(custom, runCatching { input.loadLabel(this)?.toString() }.getOrNull(), input.id)
+            val state = when (runCatching { tv.getInputState(input.id) }.getOrNull()) {
+                TvInputManager.INPUT_STATE_CONNECTED -> R.string.ctl_connected
+                TvInputManager.INPUT_STATE_CONNECTED_STANDBY -> R.string.ctl_standby
+                TvInputManager.INPUT_STATE_DISCONNECTED -> R.string.ctl_disconnected
+                else -> null
+            }
             val uri = TvContract.buildChannelUriForPassthroughInput(input.id)
             val intent = Intent(Intent.ACTION_VIEW, uri)
-            if (intent.resolveActivity(packageManager) != null) {
-                sources.add(Entry(label.toString(), intent, symbol = R.drawable.input))
+            if (canViewSource(intent)) {
+                val icon = if (input.type == android.media.tv.TvInputInfo.TYPE_HDMI)
+                    R.drawable.ctl_hdmi else R.drawable.input
+                sources.add(Entry(label, intent, symbol = icon, connectionLabel = state))
             }
         } catch (_: RuntimeException) {
             // OEMs can restrict access to individual TIF services.
         }
     }
     val watch = Intent(Intent.ACTION_VIEW, TvContract.Channels.CONTENT_URI)
-    if (tuner && watch.resolveActivity(packageManager) != null) {
+    if (tuner && canViewSource(watch)) {
         sources.add(0, Entry(getString(R.string.live), watch))
     }
     return sources
 }
+
+@Suppress("DEPRECATION")
+private fun Context.canViewSource(intent: Intent): Boolean = runCatching {
+    packageManager.queryIntentActivities(intent, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY).any {
+        canOpenPublicActivity(it.activityInfo, requireSystem = false)
+    }
+}.getOrDefault(false)
 
 internal data class Artwork(val image: Bitmap, val wide: Boolean)
 
