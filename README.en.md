@@ -6,6 +6,8 @@ CleanTV OS combines a local desktop application, a command-line client and a nat
 
 **[CatTV 0.3.1](https://github.com/BYlbyshik/CleanTV-OS/releases/tag/launcher-v0.3.1)** is a separate preview for Android TV. Studio and CLI 0.1.0 still bundle the first launcher. A physical Xiaomi Mi TV 4A has yet to be verified. The image inspector and Fastboot inventory are read-only.
 
+**[Install from an Android phone](https://github.com/BYlbyshik/CleanTV-OS/releases/download/installer-v0.1.0/CatTV-Installer-0.1.0.apk)** · [Instructions](phone/README.md#english). CatTV Installer verifies the signed launcher from GitHub and installs or updates it over local ADB with your confirmation. The phone app has no TV remote controls.
+
 ![CatTV home screen](docs/images/cattv.png)
 
 **0.3.1** fixes Back navigation and the Android foreground check during cleanup. Auto setup now offers [Home assignment and optional boot launch](launcher/STARTUP.md), [process analysis](launcher/BACKGROUND.md) and [local diagnostics with TXT export](launcher/DIAGNOSTICS.md). The Xiaomi MiTV-MSSP3 Android 11 review list never disables system apps.
