@@ -2,6 +2,19 @@
 
 На главном экране CatTV нажмите ↑ с первого ряда плиток и выберите **шестерёнку** справа. Откроется панель «Управление ТВ». Второй путь — «Оформление» → «Управление ТВ». Используйте ↑ и ↓ для выбора, OK или → для открытия, ← или «Назад» для возврата.
 
+## Скрытые функции
+
+![Скрытые функции на эмуляторе Android](../docs/images/cattv-extras.png)
+
+Откройте **Управление ТВ → Скрытые функции** или удерживайте OK на шестерёнке. Это меню CatTV. Оно не меняет заводскую калибровку и не требует ADB.
+
+* **Проверка пульта** показывает, какие кнопки получает CatTV, их коды, длительность и повторы. Экран не хранит историю. Система может перехватить «Домой», кнопку Mi, входы или регулировку громкости.
+* **Проверка экрана** выводит однотонные поля, шкалу серого и цветовые полосы. Стрелками ← и → меняйте изображение. OK возвращает подсказку на несколько секунд. Проверьте изображение глазами. Программа не может определить неисправный пиксель без внешнего датчика. Через минуту бездействия тест закроется.
+* **Возможности видео** показывает сведения Android о текущем режиме, размере интерфейса, режимах экрана, HDR и видеодекодерах. Совместимость с фильмом или сервисом требует проверки воспроизведением.
+* [Диагностика](DIAGNOSTICS.md) позволяет сохранить локальный отчёт. Ниже доступны только найденные системные разделы, например заставка, субтитры, способы ввода и параметры разработчика.
+
+Кнопка «Назад» возвращает из тестов в меню. Доступность разделов Android зависит от прошивки.
+
 ## Источник изображения
 
 1. Выберите **Входы телевизора**. На вкладке «Источники» эту панель открывает кнопка Menu. Кнопка выбора входа на пульте открывает панель, если прошивка передаёт нажатие лаунчеру.
@@ -32,6 +45,10 @@ On the CatTV home screen, press Up from the first row and choose the gear in the
 * **TV inputs** opens a source through Android's TV app. The Inputs tab offers the same sources directly. Press Menu on that tab for input settings. The remote's Input key can also open this panel if Android forwards the key to CatTV. After connecting a cable choose **Refresh list**. Connection labels indicate cable or standby state. Check the picture on the TV to confirm the switch. Try the manufacturer's Source key when no input is exposed.
 * **Audio outputs** lists system actions followed by the devices reported by Android. Select a device for its details, including supported channel counts and sample rates when available. Choose **Sound settings** to configure TV speakers or a receiver. Check the correct ARC/eARC sockets and HDMI settings on both devices. Pair headphones via Bluetooth and refresh the list. On Android 14 and later, **Choose audio output** requests the system picker, falling back to sound settings or the main TV menu where possible. Routing depends on the system and player. Verify sound during actual playback.
 * **System settings** lists accessible system pages for display, sound, inputs, connectivity, applications and date/time. Check HDMI-CEC in the input settings where provided. **Network isolation** opens the local VPN controls, also available via Personalise. The VPN indicator reports an established CatTV tunnel. Coverage depends on configuration and Android restrictions.
+
+### Hidden features
+
+Hold OK on the gear or open **TV controls → Hidden features**. Test remote keys delivered to CatTV, inspect video modes and decoders, or view nine manual display patterns. Use Left and Right for patterns and OK to show help. The panel test closes after one minute without input. Back returns to the menu. The tests never alter panel calibration. System shortcuts are included only if the device exposes them to CatTV. The [diagnostic report](DIAGNOSTICS.md) is available here too.
 
 ## Implementation and verification
 

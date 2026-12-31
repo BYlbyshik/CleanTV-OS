@@ -1,5 +1,16 @@
 # Проверка CatTV
 
+## Версия 0.3.1
+
+Подписанный APK занимает 6 238 446 байт. Сертификат сохранён. Локальные сборки debug и release прошли 80 тестов JVM. Android Lint сообщил о 18 предупреждениях и ни одной ошибке. Проверки проводились на отдельном эмуляторе AOSP API 35 x86_64 с отладкой. Разрешение RSA на физическом ТВ в этот цикл не проверялось.
+
+* На 0.3.0 воспроизведён выход из верхней строки на Quickstep. После обновления 0.3.1 на том же эмуляторе проверены короткое и долгое нажатия «Назад», в том числе с Quickstep в роли HOME. В `SmokeTest.ps1` добавлена проверка заголовка.
+* В процессе подготовки выпуска проверено назначение HOME из CatTV через локальный ADB. Внешняя проверка Android показала CatTV вместо Quickstep, а после восстановления — Quickstep. При активном дополнительном запуске и штатном HOME после полной перезагрузки эмулятора открылся CatTV. После теста добавлена синхронная запись состояния получателя на Android 11 и новее для перезагрузки сразу после изменения.
+* В проверке процесса обнаружено различие синтаксиса регулярных выражений JVM и Android ICU. После исправления проверен фактический выход из памяти выбранного тестового приложения через `pidof`. Данные об итогах, запросе запуска и времени открытия CatTV обнаружены в локальном экспортированном TXT.
+* На финальной сборке открыты меню долгим OK, тест пульта, однотонные поля и цветовые полосы, отчёт о режимах видео и декодерах и диагностика. Проверен возврат в список инструментов.
+
+Для Xiaomi MiTV-MSSP3 модель и сборка взяты из сведений владельца. Технической проверки на самом телевизоре пока не было. Отдельно проверьте кнопку Android TV Home, запуск Xiaomi TV+, PatchWall, пробуждение и выход из приложений.
+
 ## Версия 0.3.0
 
 Собраны debug и release. Подписанный APK занимает 6 181 102 байта. Проверены имя CatTV, пакет `org.cleantv.launcher`, версия 3 (0.3.0), API 23–35 (минимальная и целевая версии), четыре ABI и установка обновления с сохранением данных. SHA-256 сертификата выпуска совпадает с предыдущей версией — `c22f578f75cac537cc67733cc07a7931266bf48d6c2f6cd67f5b58226faccff6`. Для VPN добавлены FOREGROUND_SERVICE и FOREGROUND_SERVICE_SYSTEM_EXEMPTED.
@@ -81,6 +92,8 @@ Lint сообщает о версиях targetSdk и compileSdk, ориента�
 Целевые параметры на Mi TV 4A, совместимость аппаратных функций, 1 ГБ ОЗУ и особенности прошивок разных ревизий остаются непроверенными. Данные эмулятора не позволяют подтвердить эти показатели.
 
 ## English summary
+
+CatTV 0.3.1 passed 80 JVM tests and builds with 18 lint warnings. We reproduced the old Back failure and checked updated navigation, ADB Home changes and rollback, an optional boot launch, one background process exit, local TXT export and hidden tools during the release cycle on an API 35 emulator. Physical TV behaviour remains unverified.
 
 CatTV 0.3.0 passed 49 JVM tests and signed update verification. Lint reported 11 warnings and no errors. An API 35 emulator was used to check the beige and dark themes, TV controls, Android audio picker and display settings. A separate local IPv4 TCP probe connected before activation, with an exception and after deactivation. It failed to connect in the strict mode, after removing the exception, after an always-on VPN reboot with lockdown and after the signed update. These results cover a single IPv4 endpoint. Physical TV ports, vendor services, IPv6 leakage and real-device performance remain unverified.
 

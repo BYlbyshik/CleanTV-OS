@@ -1,5 +1,11 @@
 # CatTV
 
+[Запуск и возврат / Home and startup](STARTUP.md) · [Фоновые приложения / Background apps](BACKGROUND.md) · [Диагностика / Diagnostics](DIAGNOSTICS.md)
+
+Дополнительный запуск после полной загрузки использует RECEIVE_BOOT_COMPLETED. Получатель по умолчанию выключен. На Android 10+ этот режим требует отдельного согласия на SYSTEM_ALERT_WINDOW. CatTV не создаёт оверлеев. Для обычной роли HOME эти разрешения выдавать в меню не требуется.
+
+The optional one-shot boot receiver is disabled by default. It uses RECEIVE_BOOT_COMPLETED and, on Android 10+, a user grant of SYSTEM_ALERT_WINDOW for background launch. CatTV draws no overlays. Selecting the normal Home role requires no overlay access.
+
 Домашний экран Android TV на Kotlin и Android Views. Поддерживаются Android 6.0 (API 23) и новее, русский и английский языки.
 
 **Обновление с CleanTV Launcher.** Изменилось название приложения. Пакет `org.cleantv.launcher`, компонент `org.cleantv.launcher/.MainActivity` и ключ подписи выпуска остались прежними. Установите CatTV поверх предыдущего выпуска без удаления приложения или очистки данных, чтобы сохранить настройки.
@@ -44,7 +50,7 @@ bash gradlew testDebugUnitTest lintDebug assembleRelease assembleDebug
 
 ```sh
 adb devices -l
-adb -s SERIAL install -r ../out/CatTV-0.3.0/CatTV-0.3.0.apk
+adb -s SERIAL install -r ../out/CatTV-0.3.1/CatTV-0.3.1.apk
 adb -s SERIAL shell am start -W -n org.cleantv.launcher/.MainActivity
 ```
 

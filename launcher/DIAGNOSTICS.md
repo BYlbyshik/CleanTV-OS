@@ -1,0 +1,19 @@
+# Диагностика CatTV
+
+![Состояние и события CatTV на эмуляторе](../docs/images/cattv-diagnostics.png)
+
+1. Откройте **Автонастройка → Диагностика**. Снимок системы доступен без ADB и записи журнала. Стрелка вправо переводит фокус в отчёт, ↑ и ↓ прокручивают текст, ← возвращает к кнопкам.
+2. Выберите **Включить запись**. Воспроизведите проблему. Для проверки включения сделайте полную перезагрузку ТВ. Если открылся другой экран, вручную запустите CatTV и снова откройте диагностику.
+3. Нажмите **Обновить**. Сравните «Основной HOME», системную роль и дополнительный запуск. Если HOME указывает на другой пакет, откройте [настройку запуска](STARTUP.md). Если выбран CatTV, а на экране всё равно открывается Xiaomi, проверьте отдельный запуск PatchWall, Xiaomi TV+ и поведение после сна.
+4. **Сохранить на ТВ** создаёт файл `Download/CatTV/CatTV-<время>.txt` на Android 10 и новее. На Android 6–9 файл сохраняется в каталоге приложения. **Сохранить TXT в…** открывает выбор локального файла, например на флешке, если Android поддерживает такой выбор. Если файлового диалога нет, используется сохранение на ТВ.
+5. Нажмите **Остановить запись**. Кнопка **Очистить журнал** удаляет события в приложении. Экспортированные копии удаляются отдельно через файловый менеджер.
+
+Журнал выключен по умолчанию. При включении локально сохраняются последние 160 событий CatTV. Время в UTC. Запись после включения ТВ возможна только с включённым дополнительным запуском либо после запуска самого CatTV. Событие `boot_open` подтверждает попытку открыть экран. Проверьте, следуют ли за ним `launcher_start`, `home_intent` или `return_to_home`. CatTV не наблюдает за содержимым других приложений и не может по этому журналу установить, какое из них оказалось поверх него.
+
+Отчёт содержит модель, версию ОС, идентификатор сборки, время работы, доступную память, сведения о HOME, режимах VPN и очистки, счётчики последнего прохода и события CatTV. В нём нет полного Logcat, серийного номера, Netflix ESN, паролей, ключей или сетевых адресов. Просмотрите файл перед передачей. Приложение само его никуда не отправляет.
+
+## English
+
+Open **Auto setup → Diagnostics**. The device snapshot works without ADB or logging. Enable recording, reproduce the issue, then open the report and refresh it. For startup issues test a full restart separately from wake. Check the resolved Home package and Home role. A boot request alone does not confirm that CatTV stayed in front.
+
+The log is off by default. It keeps up to 160 local CatTV events in UTC. Save on TV writes a TXT file to `Download/CatTV` on API 29+ or app storage on older Android. The file picker requests a local destination, with a fallback if the picker is absent. Stop recording and clear the log after testing. Delete exported copies separately. Review the report before sharing. CatTV does not upload it.
