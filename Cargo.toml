@@ -1,0 +1,20 @@
+[workspace]
+members = ["core/*", "studio/src-tauri", "cli"]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+license = "GPL-3.0-only"
+edition = "2021"
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+anyhow = "1"
+tempfile = "3"
+
+[profile.release]
+strip = true
+[profile.dev]
+debug = 0

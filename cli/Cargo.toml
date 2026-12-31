@@ -1,0 +1,19 @@
+[package]
+name = "cleantv-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "CleanTV OS local Android TV toolkit"
+
+[dependencies]
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+cleantv = { path = "../core/cleantv" }
+clap = { version = "4", features = ["derive"] }
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[features]
+bundled = ["cleantv/bundled"]

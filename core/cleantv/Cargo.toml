@@ -1,0 +1,31 @@
+[package]
+name = "cleantv"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "CleanTV OS local Android TV toolkit"
+
+[dependencies]
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+adb-engine = { path = "../adb-engine" }
+adb-parser = { path = "../adb-parser" }
+device-inspector = { path = "../device-inspector" }
+package-analyzer = { path = "../package-analyzer" }
+performance-monitor = { path = "../performance-monitor" }
+backup-engine = { path = "../backup-engine" }
+optimizer = { path = "../optimizer" }
+flash-engine = { path = "../flash-engine" }
+rusqlite = { version = "0.37", features = ["bundled"] }
+directories = "6"
+sha2.workspace = true
+tempfile.workspace = true
+open = "5"
+fs2 = "0.4"
+
+[features]
+bundled = []
+
+[dev-dependencies]
+tempfile.workspace = true
