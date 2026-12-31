@@ -1,5 +1,9 @@
 # Диагностика CatTV
 
+Начиная с 0.3.2 отчёт отдельно показывает состояние «Возврата в CatTV». При включённой записи видны запрос возврата и ошибки запуска. Сам запрос не подтверждает, что система показала CatTV. Сопоставьте его с событием открытия лаунчера и тем, что видите на экране.
+
+Since 0.3.2 the report shows the optional Home return service separately. When recording is enabled, check return requests and errors against subsequent launcher events. A request alone does not confirm that Android displayed the launcher.
+
 ![Состояние и события CatTV на эмуляторе](../docs/images/cattv-diagnostics.png)
 
 1. Откройте **Автонастройка → Диагностика**. Снимок системы доступен без ADB и записи журнала. Стрелка вправо переводит фокус в отчёт, ↑ и ↓ прокручивают текст, ← возвращает к кнопкам.

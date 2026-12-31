@@ -1,59 +1,97 @@
-# Запуск CatTV на Xiaomi MiTV-MSSP3 · Android 11
+# CatTV 0.3.2 · Кнопка «Домой» и запуск на Xiaomi MiTV-MSSP3
 
-[`CatTV-0.3.1.apk`](https://github.com/BYlbyshik/CleanTV-OS/releases/tag/launcher-v0.3.1) · [English](#english)
+Android 11 · [English](#english)
 
-**«Назад»** на главном экране CatTV теперь оставляет вас в лаунчере, даже если вы открыли его как приложение. Для выхода, пока CatTV не назначен домашним экраном, выберите **Оформление → Выйти из CatTV**.
+Если после выхода из приложения появляется экран с рядами рекомендаций, он похож на [Android TV Home][androidhome]. По внешнему виду нельзя установить, какой лаунчер выбрал Android. Проверьте это **на самом телевизоре**. Установщик на телефоне только устанавливает или обновляет CatTV.
 
-## 1. Проверьте кнопку «Домой»
+## 1. Узнайте, что открывает «Домой»
 
-В CatTV откройте **Автонастройка → Запуск и ADB → Выбрать домашний экран**. Выберите CatTV в Android. Откройте другое приложение и коротко нажмите **Android TV Home**. На [некоторых пультах Xiaomi][remote] есть отдельная кнопка **Mi / PatchWall**. CatTV её не перехватывает.
+1. В CatTV откройте **Автонастройка → Запуск и ADB**. Посмотрите, какой домашний экран указан. Для проверки имени пакета откройте **[Автонастройка → Диагностика](DIAGNOSTICS.md) → Основной HOME**. У Android TV Home это `com.google.android.tvlauncher`, у CatTV — `org.cleantv.launcher`. Запись журнала не нужна.
+2. На вкладке **Запуск и ADB** выберите **Проверить «Домой»**. Кнопка отправляет стандартный [запрос HOME][home]. Она не меняет настройки.
+3. Откройте другое приложение и коротко нажмите кнопку с домиком на пульте. На [некоторых пультах Xiaomi][remote] есть отдельная кнопка **Mi / PatchWall**. Если результат отличается от проверки в CatTV, учитывайте, что прошивка может назначать физическим кнопкам свои действия.
 
-Если «Домой» открывает штатный экран, в профиле владельца настройте [локальный ADB](ASSISTANT.md) и выберите **Закрепить CatTV через ADB** на той же вкладке. CatTV проверит и сохранит прежний домашний экран, затем проверит результат. Если Android показывает окно выбора вместо конкретного лаунчера, изменение пропускается. Приложения остаются включёнными. Проверьте «Домой» ещё раз и выключите отладку.
+**«Назад»** на главном экране CatTV оставляет вас в лаунчере. Пока CatTV не назначен основным экраном, для выхода используйте **Оформление → Выйти из CatTV**.
 
-## 2. Если первым открывается Xiaomi
+## 2. Назначьте CatTV основным экраном
 
-**Перезагрузите** телевизор через меню питания. [Короткое нажатие питания][power] может перевести ТВ в сон. При пробуждении может вернуться последнее приложение или вход HDMI.
+Сначала откройте **Автонастройка → Запуск и ADB → Выбрать домашний экран**. Выберите CatTV в Android и подтвердите постоянный выбор, если система его предлагает. Повторите обе проверки из раздела 1. Если открывается CatTV, дополнительные разрешения не требуются.
 
-Если «Домой» открывает CatTV, а при загрузке появляется Xiaomi, уточните название через **Настройки Android → Приложения** или удерживайте OK на плитке в CatTV и выберите **О приложении**.
+Если штатный выбор недоступен, в профиле владельца можно использовать [локальный ADB](ASSISTANT.md). Нажмите **Проверить ADB**, затем **Закрепить CatTV через ADB** и подтвердите действие. CatTV проверит и сохранит предыдущий HOME перед сменой, затем сверит результат с Android. Если система возвращает окно выбора или прежний экран невозможно подтвердить, CatTV пропустит смену. После разовой настройки выключите отладку.
 
-* **PatchWall** — интерфейс Xiaomi. Откройте **Настройки → Настройки устройства → PatchWall**. Если есть переключатель запуска PatchWall по умолчанию (**Set PatchWall as default launcher**), выключите его и перезагрузите ТВ. [На некоторых Mi TV он есть][patch], для вашей прошивки это не подтверждено.
-* **[Xiaomi TV+][tvru]** — видеосервис. Проверьте его настройки автозапуска и выбор источника при включении ТВ, если они доступны. Оставьте заводской лаунчер включённым.
+## 3. Если Android сохраняет штатный HOME
 
-## 3. Дополнительный запуск после загрузки
+![Выбор и проверка HOME на эмуляторе с Quickstep](../docs/images/cattv-home-setup.png)
 
-Если Xiaomi по-прежнему открывается первым или поверх CatTV, выберите **Автонастройка → Запуск и ADB → Запуск после включения ТВ**. На Android 10 и новее вручную выдайте CatTV специальное разрешение **Поверх других приложений**, затем вернитесь в CatTV и включите опцию. Если такого разрешения нет или вы не хотите его выдавать, пропустите этот шаг.
+Доступно с Android 7. Поддерживаются системные Android TV Home, Google TV Home и AOSP Launcher3. CatTV сверяет системный статус пакета и конкретный компонент HOME. Для Launcher3 также обязательно совпадение с текущим HOME. Если кандидат не определён однозначно, кнопка не появится.
 
-[Разрешение позволяет показывать окна поверх любых приложений][overlay]. CatTV таких окон не создаёт. Через пять секунд после [сигнала Android о завершении загрузки][boot] CatTV один раз просит систему открыть главный экран, только если экран активен и разблокирован. Функция не запускает службу и не срабатывает при выходе из сна. [Android может ограничить запуск][limits].
+**Возврат в CatTV** — отдельный резервный режим. Он подходит, если изменить основной экран не удалось или прошивка по-прежнему открывает Android TV Home при выбранном CatTV.
 
-**Как отменить.** Выключите **Запуск после включения ТВ**, отзовите разрешение **Поверх других приложений** у CatTV. Выберите прежний домашний экран в Android. Если закрепляли через ADB, можно снова подключить локальный ADB и выбрать **Вернуть прежний экран**. Проверьте «Домой» и выключите отладку.
+1. В **Автонастройка → Запуск и ADB → Возврат в CatTV** проверьте, для какого штатного экрана предлагается возврат. Режим доступен, только если CatTV определил ровно один подходящий системный HOME. Он не срабатывает на запуск PatchWall или Xiaomi TV+.
+2. Подтвердите свой выбор. В **Специальных возможностях** телевизора вручную разрешите службу **Возврат в CatTV**. Если прошивка не разрешает включить службу, пропустите этот способ.
+3. Снова откройте приложение и нажмите «Домой». Штатный экран может ненадолго появиться. В диагностике он по-прежнему может числиться основным.
+
+Служба реагирует на событие открытия конкретного проверенного штатного HOME и запрашивает запуск CatTV. Она не читает содержимое окон и не перехватывает нажатия. Режим не отключает приложения, не требует ADB и не назначает новый HOME. Чтобы оставить штатный экран открытым, сначала отключите **Возврат в CatTV** в том же меню. Разрешение службы можно отозвать в **Специальных возможностях** ТВ.
+
+## 4. Если другой экран появляется только при включении
+
+Проверьте **перезагрузку** через меню питания отдельно от [выхода из сна][power]. После сна телевизор может вернуть последнее приложение или вход HDMI. Если «Домой» уже открывает CatTV, проверьте, что именно запускается при включении.
+
+| Экран | Что проверить |
+| --- | --- |
+| [Android TV Home][androidhome] | Сверьте «Основной HOME» с результатом проверки кнопки и настройте выбор по разделам 1–3. |
+| [PatchWall][patch] | Это интерфейс Xiaomi. На некоторых моделях есть **Настройки → Настройки устройства → PatchWall → Set PatchWall as default launcher**. Если этот переключатель доступен и включён, выключите его и перезагрузите ТВ. |
+| [Xiaomi TV+][tvru] | Это видеосервис. Проверьте его параметры автозапуска и выбранный источник при включении ТВ, если они доступны. |
+
+Для полной загрузки есть отдельная опция **Автонастройка → Запуск и ADB → Запуск после включения ТВ**. На Android 10 и новее ей нужен [особый доступ «Поверх других приложений»][overlay]. CatTV не рисует поверх окон. Через пять секунд после [сигнала о завершении загрузки][boot] приложение однократно запрашивает запуск, только если экран включён и разблокирован. Этот режим не срабатывает после сна и не требует службы возврата. [Android может ограничивать фоновый запуск][limits]. Работа этих режимов на конкретном физическом MiTV-MSSP3 с вашей прошивкой не подтверждена.
+
+**Как отменить изменения.** Выключите включённые вами режимы возврата и запуска, отзовите их разрешения. Выберите прежний домашний экран в Android. Если закрепляли CatTV через ADB, можно подключить локальный ADB и выбрать **Вернуть прежний экран**. Проверьте «Домой» и выключите отладку. Оставьте заводской лаунчер включённым.
 
 ## English
 
-**Back** on the CatTV main screen now keeps you in CatTV even when launched as an app. If CatTV is not your default Home app, use **Personalise → Exit CatTV** to leave.
+### 1. Identify the actual Home app
 
-### 1. Test the Home button
+A screen with rows of recommendations may be [Android TV Home][androidhome]. Confirm the selection **on the TV**. The phone installer only installs or updates CatTV.
 
-Open **Auto setup → Startup and ADB → Choose Home app**. Select CatTV in Android. Open another app and briefly press **Android TV Home**. [Some Xiaomi remotes][remote] have a separate **Mi / PatchWall** button. CatTV does not intercept it.
+1. Open **Auto setup → Startup and ADB**. Check **[Auto setup → Diagnostics](DIAGNOSTICS.md) → Default HOME** for the package. Android TV Home uses `com.google.android.tvlauncher`. CatTV uses `org.cleantv.launcher`. Recording is optional.
+2. Select **Test Home** under **Startup and ADB**. This sends a standard [HOME intent][home] without changing the selection.
+3. Open another app and briefly press the house button on your remote. [Some Xiaomi remotes][remote] have a separate **Mi / PatchWall** key. Firmware may assign a different action to a physical button.
 
-If Home still opens the stock launcher, set up [local ADB](ASSISTANT.md) as the TV owner and choose **Pin CatTV via ADB** on the same tab. CatTV checks and saves the previous Home app and verifies the change. It skips the change if Android returns a chooser instead of a specific launcher. All apps remain enabled. Test Home again and turn debugging off.
+**Back** on the CatTV main screen keeps you in CatTV. If CatTV is not the default Home app, choose **Personalise → Exit CatTV** to leave.
 
-### 2. If Xiaomi opens first
+### 2. Choose CatTV as Home
 
-**Restart** from the power menu. [A short power press][power] may put the TV to sleep. Waking can resume the last app or HDMI input.
+First try **Auto setup → Startup and ADB → Choose Home app**. Choose CatTV and select Always if offered. Repeat both Home tests. If both open CatTV, no extra permissions are needed.
 
-If Home opens CatTV but Xiaomi appears at startup, check **Android Settings → Apps** or hold OK on the app tile in CatTV and select **App info**.
+If the system picker is unavailable, the TV owner can use [local ADB](ASSISTANT.md). Select **Test ADB** and then **Pin CatTV via ADB**. Confirm the request. CatTV verifies and saves the previous Home before changing it, then checks the result. If Android returns a chooser or the previous Home cannot be verified, CatTV skips the change. Turn debugging off after one-time setup.
 
-* **PatchWall** is Xiaomi’s interface. If available, turn off **Settings → Device Preferences → PatchWall → Set PatchWall as default launcher** and restart. [Some Mi TVs have this setting][patch]. Availability on your firmware is unconfirmed.
-* **[Xiaomi TV+][tven]** is a streaming service. Check its auto-start options and the TV’s power-on input settings if available. Keep the stock launcher enabled.
+### 3. If the stock Home stays selected
 
-### 3. Optional launch after boot
+Requires Android 7+. CatTV checks the system package and its exact HOME component. It supports Android TV Home, Google TV Home and AOSP Launcher3. Launcher3 must also be the currently resolved HOME. The option is hidden if there is no unique supported candidate.
 
-If Xiaomi still opens before or over CatTV, select **Auto setup → Startup and ADB → Launch after TV startup**. On Android 10 or later, manually grant CatTV **Display over other apps** in Android’s special app access settings, then return and enable the option. Skip this step if the permission is unavailable or you prefer to leave it off.
+**Return to CatTV** is an optional fallback if changing the default failed or the firmware still opens Android TV Home even with CatTV selected.
 
-[This permission allows windows over other apps][overlay]. CatTV draws no overlay. Five seconds after [Android signals boot completion][boot], CatTV makes one launch request if the screen is interactive and unlocked. This feature runs no service and does not trigger on wake. [Android may restrict the launch][limits].
+1. Open **Auto setup → Startup and ADB → Return to CatTV**. Check the stock Home identified by CatTV. This option requires exactly one eligible system Home activity. Opening PatchWall or Xiaomi TV+ does not trigger it.
+2. Confirm your choice, then manually enable **Return to CatTV** in the TV’s **Accessibility** settings. Skip this method if the firmware blocks the service.
+3. Open another app and press Home. The stock screen may briefly appear. Diagnostics can still list it as the default.
 
-**To undo**, turn off **Launch after TV startup** and revoke **Display over other apps** for CatTV. Select your previous Home app in Android. If you pinned CatTV via ADB, you can reconnect local ADB and choose **Restore previous Home**. Test Home and turn debugging off.
+The service responds to the opening event for the specific verified stock Home by requesting CatTV. It does not read window contents, intercept keys, disable packages or change the default Home. It works independently of ADB. To use the stock screen again, turn **Return to CatTV** off in the same menu and revoke the service permission in the TV’s **Accessibility** settings.
 
+### 4. If another screen appears only at startup
+
+Choose **Restart** in the power menu. Test [wake from sleep][power] separately, as it can resume the last app or HDMI input. If Home already opens CatTV, identify the startup screen.
+
+| Screen | What to check |
+| --- | --- |
+| [Android TV Home][androidhome] | Compare Default HOME with the two Home tests and follow sections 1–3. |
+| [PatchWall][patch] | This is Xiaomi’s interface. On supported models turn off **Settings → Device Preferences → PatchWall → Set PatchWall as default launcher** and restart. |
+| [Xiaomi TV+][tven] | This is a streaming service. Check its auto-start options and the TV’s power-on input settings if available. |
+
+**Auto setup → Startup and ADB → Launch after TV startup** is a separate option for a full boot. On Android 10 and later it requires [Display over other apps][overlay]. CatTV draws no overlay. Five seconds after [Android signals boot completion][boot], CatTV makes one launch request if the display is interactive and unlocked. This option does not run on wake or require the return service. [Android may restrict background launches][limits]. These modes have not been verified on a physical MiTV-MSSP3 with your firmware.
+
+**To undo changes**, switch off the optional return and boot settings you enabled and revoke their permissions. Select the previous Home in Android. If you pinned CatTV via ADB, you can reconnect local ADB and choose **Restore previous Home**. Test Home and turn debugging off. Keep the factory launcher enabled.
+
+[androidhome]: https://play.google.com/store/apps/details?id=com.google.android.tvlauncher
+[home]: https://developer.android.com/reference/android/content/Intent#CATEGORY_HOME
 [remote]: https://i01.appmifile.com/webfile/globalimg/Global_UG/Mi_Ecosystem/Mi_TV_4A_100_cm_40/en_V1.pdf#page=4
 [power]: https://www.mi.com/global/support/faq/details/KA-06633/
 [patch]: https://gadgetstouse.com/blog/2021/09/28/remove-patchwall-as-default-launcher-on-mi-tv/

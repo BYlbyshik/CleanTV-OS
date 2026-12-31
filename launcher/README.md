@@ -1,5 +1,13 @@
 # CatTV
 
+**0.3.2** · Откройте **Автонастройка → Запуск и ADB**. Вверху указаны название и пакет фактического HOME. Выберите CatTV в Android и проверьте кнопку «Домой». Если ТВ возвращает штатный экран, есть отдельная опция **Возврат в CatTV** для Android 7+ на совместимых системах. По умолчанию она выключена.
+
+**0.3.2** · Open **Auto setup → Startup and ADB** to check the resolved Home package. Set CatTV as Home in Android and test your remote. On compatible Android 7+ devices, **Return to CatTV** provides a separate, opt-in fallback.
+
+Android может показать предупреждение о широких правах службы специальных возможностей. Режим нужен только при проблемах со штатным назначением HOME. [Фильтр событий](app/src/main/res/xml/return_home.xml) исключает чтение дерева окон, перехват кнопок и выполнение жестов. [Обработчик](app/src/main/java/org/cleantv/launcher/HomeReturnService.kt) сверяет имя пакета и класс окна с выбранной системной активностью HOME. Явный выход из лаунчера приостанавливает возврат на 15 секунд.
+
+Android may display a broad accessibility warning. This service is optional. Its [event filter](app/src/main/res/xml/return_home.xml) does not enable reading window contents, filtering keys or performing gestures. The [handler](app/src/main/java/org/cleantv/launcher/HomeReturnService.kt) checks the selected stock HOME package and activity. Explicitly exiting CatTV pauses return for 15 seconds.
+
 [Запуск и возврат / Home and startup](STARTUP.md) · [Фоновые приложения / Background apps](BACKGROUND.md) · [Диагностика / Diagnostics](DIAGNOSTICS.md)
 
 Дополнительный запуск после полной загрузки использует RECEIVE_BOOT_COMPLETED. Получатель по умолчанию выключен. На Android 10+ этот режим требует отдельного согласия на SYSTEM_ALERT_WINDOW. CatTV не создаёт оверлеев. Для обычной роли HOME эти разрешения выдавать в меню не требуется.
@@ -50,7 +58,7 @@ bash gradlew testDebugUnitTest lintDebug assembleRelease assembleDebug
 
 ```sh
 adb devices -l
-adb -s SERIAL install -r ../out/CatTV-0.3.1/CatTV-0.3.1.apk
+adb -s SERIAL install -r ../out/CatTV-0.3.2/CatTV-0.3.2.apk
 adb -s SERIAL shell am start -W -n org.cleantv.launcher/.MainActivity
 ```
 
