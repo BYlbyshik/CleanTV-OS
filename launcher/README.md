@@ -1,0 +1,57 @@
+# CleanTV Launcher
+
+Домашний экран Android TV на Kotlin и Android Views. Пакет `org.cleantv.launcher`, компонент `org.cleantv.launcher/.MainActivity`, Android 6.0 (API 23) и новее. Интерфейс поддерживает русский и английский языки.
+
+## Пульт и настройка
+
+* Нажмите ↑ с первого ряда, чтобы выбрать «Избранное», «Приложения», «Источники», оформление или системные настройки. Нажмите OK для открытия, ↓ для возврата к плиткам.
+* Удерживайте OK на приложении или нажмите Menu. В меню доступны избранное, перемещение, скрытие и системные сведения. При перемещении используйте стрелки, OK для сохранения, «Назад» для отмены.
+* В «Оформлении» можно вернуть скрытые приложения, выбрать от 3 до 7 колонок, высоту плиток, тему, цвет, анимацию и локальную фотографию. При отсутствии системного выбора документов собственные обои недоступны.
+* Сетка показывает доступные для запуска приложения текущего пользователя. Если у приложения есть версии интерфейса для ТВ и телефона, открывается ТВ-версия. Службы без значка запуска доступны для анализа в Studio.
+* «Источники» использует Android TV Input Framework. Для HDMI нужен опубликованный производителем вход и обработчик системного интента. При отсутствии этих возможностей используйте кнопку Source штатного пульта. Возможность переключения каналов определяется прошивкой.
+* В «Оформлении» выберите «Сделать домашним экраном» и подтвердите выбор средствами Android. Если прошивка разрешает смену HOME, Android запускает выбранный экран при старте. Отдельной фоновой службы автозапуска нет.
+
+Сначала запустите CleanTV вручную и проверьте доступ к настройкам и входам ТВ. Оставьте заводской лаунчер включённым. Для возврата выберите его в системных настройках приложений по умолчанию, затем проверьте кнопку HOME. Только после этого удаляйте CleanTV.
+
+## Сборка
+
+Нужны JDK 17 или 21, Android SDK Platform 35 и Android Build Tools 35.0.0. Укажите SDK в `ANDROID_HOME` или `local.properties`. На Windows используйте путь без кириллицы для каталога сборки, поскольку загрузчик тестов Gradle может не найти классы в пути с кириллицей. Используйте `gradlew.bat` вместо `bash gradlew`.
+
+```sh
+cd launcher
+bash gradlew testDebugUnitTest lintDebug assembleRelease assembleDebug
+```
+
+Первая сборка загружает зависимости. Вариант отладки подписан локальным тестовым ключом. Файл выпуска `app/build/outputs/apk/release/app-release-unsigned.apk` необходимо подписать перед установкой. Для явного выбора другой установленной версии Build Tools предусмотрен параметр Gradle `-PbuildToolsOverride=37.0.0`.
+
+### Подпись на Windows
+
+Из директории `launcher` при первом создании собственного ключа выполните `.\Sign-Local.ps1 -CreateKey`. Для следующих выпусков используйте `.\Sign-Local.ps1`. При необходимости передайте пути `-Apk`, `-Output`, `-Sdk`. Скрипт проверяет результат через apksigner и по умолчанию пишет `../out/CleanTV-Launcher.apk`.
+
+Ключ PKCS#12 хранится в `%LOCALAPPDATA%\CleanTV\Signing\launcher.p12`. Пароль защищён Windows DPAPI для текущей учётной записи в `launcher.dpapi`. При смене ПК одной копии этих двух файлов может оказаться недостаточно. Подготовьте защищённую резервную копию ключа и пароля до переустановки Windows. Не публикуйте их и не переносите в репозиторий. Для обновления установленного APK потребуется прежний ключ подписи. APK из сборки отладки не обновляет подписанный выпуск.
+
+### Установка и проверка
+
+```sh
+adb devices -l
+adb -s SERIAL install -r ../out/CleanTV-Launcher.apk
+adb -s SERIAL shell am start -W -n org.cleantv.launcher/.MainActivity
+```
+
+Замените `SERIAL` идентификатором выбранного устройства. Приложение запрашивает только `ACCESS_NETWORK_STATE`. Нет разрешения `INTERNET`, рекламы, аналитики, встроенного браузера или облачной синхронизации. Список для запуска и изображения читаются в фоне, плитки переиспользуются GridView, кэш баннеров и значков ограничен 3 МиБ. Обои декодируются с уменьшением и сохраняются в приватной папке. Обновление времени выполняет TextClock.
+
+Подробности проверки приведены в [TESTING.md](TESTING.md).
+
+## English
+
+The launcher is a native Android HOME and Leanback activity for API 23+. Keep the factory launcher enabled. Start CleanTV once, check system settings and inputs, then choose **Personalise → Set as home screen** where Android permits this. Select the original HOME before uninstalling. A TV can restrict HOME selection, local file pickers and TV inputs independently.
+
+Use Up from the first row to reach the tabs. Press OK to launch, long-press OK or Menu for favourites, moving, hiding or app info. Use arrows to reorder, OK to save, Back to cancel. Personalise controls the number of columns, tile height, theme, accent, local wallpaper, animations and hidden apps. The list includes launchable apps for the current Android user. The launcher prefers Leanback activities and banners. TV inputs appear when the firmware exposes compatible Android TV Input Framework services and handlers.
+
+Build with JDK 17 or 21, Android SDK platform 35 and Build Tools 35.0.0 using the Gradle wrapper commands above. On Windows choose an ASCII build path. A release must be signed with your own persistent key. The optional Windows helper `Sign-Local.ps1 -CreateKey` creates a local PKCS#12 key once. Use `Sign-Local.ps1` for updates. Back up the key and password securely before changing systems. Windows DPAPI ties the encrypted password to the local account. Never publish signing files. Debug and release signatures differ.
+
+The only requested permission is network state access. The app has no network client, background service or telemetry. App artwork uses a bounded cache and recycled native views. [Testing notes](TESTING.md) cover the emulator and the physical validation still needed.
+
+## Сторонние компоненты / Third-party components
+
+Gradle Wrapper 8.14.3 is provided under Apache License 2.0. The Kotlin 2.2.0 standard library (JetBrains and Kotlin contributors) uses Apache License 2.0. JUnit 4.13.2 is a test dependency, distributed under EPL 1.0. See the [license text and distribution details](gradle/LICENSE) and [Gradle notice](gradle/NOTICE). The Gradle distribution itself is fetched by the wrapper and verified against the pinned checksum.

@@ -3,6 +3,7 @@ on:
   pull_request:
   push:
     branches: [main]
+    paths-ignore: ['**.md', 'docs/**']
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,8 +21,7 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: gradle
-      - uses: android-actions/setup-android@v3
-      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"'
       - name: Test, lint and build both Android variants
         working-directory: launcher
         run: bash gradlew --no-daemon testDebugUnitTest lintDebug assembleRelease assembleDebug
@@ -71,7 +71,7 @@ jobs:
           npm ci
           npm test
           npm run build
-      - run: cargo test --workspace --locked
+      - run: cargo test --workspace --locked --release
       - if: runner.os == 'Linux'
         run: |
           node scripts/tools.mjs
