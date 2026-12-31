@@ -1,6 +1,8 @@
 //! Device-bound, append-only snapshots. Only allow-listed settings are replayable.
+mod files;
 use adb_engine::{valid_package, Target};
 use anyhow::{bail, ensure, Context, Result};
+pub use files::Artifact;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{
@@ -36,6 +38,10 @@ pub struct Snapshot {
     pub disabled: BTreeSet<String>,
     pub changes: Vec<Change>,
     pub apks: BTreeMap<String, Vec<String>>,
+    #[serde(default)]
+    pub media: BTreeMap<String, Artifact>,
+    #[serde(default)]
+    pub partitions: BTreeMap<String, Artifact>,
     pub warnings: Vec<String>,
 }
 pub fn now() -> u64 {
@@ -155,6 +161,54 @@ pub fn capture(
     apks: bool,
     progress: &dyn Fn(&str),
 ) -> Result<Snapshot> {
+    capture_with(
+        tv,
+        base,
+        changes,
+        Options {
+            apks,
+            media: false,
+            partitions: false,
+        },
+        progress,
+    )
+}
+
+/// Explicit opt-in backup. Automatic workflows never access media or raw partitions.
+pub fn capture_extended(
+    tv: &Target,
+    base: &Path,
+    apks: bool,
+    media: bool,
+    partitions: bool,
+    progress: &dyn Fn(&str),
+) -> Result<Snapshot> {
+    capture_with(
+        tv,
+        base,
+        vec![],
+        Options {
+            apks,
+            media,
+            partitions,
+        },
+        progress,
+    )
+}
+
+struct Options {
+    apks: bool,
+    media: bool,
+    partitions: bool,
+}
+
+fn capture_with(
+    tv: &Target,
+    base: &Path,
+    changes: Vec<Change>,
+    options: Options,
+    progress: &dyn Fn(&str),
+) -> Result<Snapshot> {
     let device = identity(tv)?;
     let mut snapshot = Snapshot {
         id: id(),
@@ -167,10 +221,25 @@ pub fn capture(
         disabled: packages(tv, "-d")?,
         changes,
         apks: Default::default(),
+        media: Default::default(),
+        partitions: Default::default(),
         warnings: Vec::new(),
     };
     let dir = base.join(&snapshot.id);
-    fs::create_dir_all(&dir)?;
+    fs::create_dir_all(base)?;
+    // Never merge into a pre-existing, possibly redirected snapshot directory.
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::DirBuilderExt;
+        fs::DirBuilder::new().mode(0o700).create(&dir)?;
+    }
+    #[cfg(not(unix))]
+    fs::create_dir(&dir)?;
+    if snapshot.home.is_none() {
+        snapshot
+            .warnings
+            .push("Не удалось определить домашний экран".into());
+    }
     // Keep only non-secret display, timing and accessibility settings. Never dump accounts, tokens or Wi-Fi keys.
     for ns in ["global", "system", "secure"] {
         match tv.shell(&format!("settings list {ns}")) {
@@ -201,8 +270,14 @@ pub fn capture(
             Err(_) => snapshot.warnings.push(format!("Недоступны параметры {ns}")),
         }
     }
-    if apks {
-        for name in packages(tv, "-3")? {
+    if options.apks {
+        let names = packages(tv, "-3").unwrap_or_else(|_| {
+            snapshot
+                .warnings
+                .push("Недоступен список пользовательских APK".into());
+            BTreeSet::new()
+        });
+        for name in names {
             progress(&format!("Копирование APK · {name}"));
             match copy_apks(tv, &name, &dir) {
                 Ok(parts) => {
@@ -211,6 +286,12 @@ pub fn capture(
                 Err(e) => snapshot.warnings.push(format!("{name}: {e}")),
             }
         }
+    }
+    if options.media {
+        files::media(tv, &dir, &mut snapshot, progress);
+    }
+    if options.partitions {
+        files::partitions(tv, &dir, &mut snapshot, progress);
     }
     ensure!(identity(tv)? == snapshot.device, "Устройство изменилось");
     save(&dir.join("snapshot.json"), &snapshot)?;
@@ -224,12 +305,11 @@ fn copy_apks(tv: &Target, name: &str, dir: &Path) -> Result<Vec<String>> {
     let mut hashes = Vec::new();
     for remote in list.lines().filter_map(|l| l.strip_prefix("package:")) {
         ensure!(
-            remote.starts_with('/') && remote.ends_with(".apk"),
+            files::valid_absolute(remote) && remote.ends_with(".apk"),
             "Некорректный путь APK"
         );
         let path = apk_dir.join(format!("{}.apk", hashes.len()));
-        tv.pull(remote, &path)?;
-        hashes.push(file_hash(&path)?);
+        hashes.push(files::pull_verified(tv, remote, &path, None)?.1);
     }
     ensure!(!hashes.is_empty(), "Пакет недоступен");
     Ok(hashes)
@@ -274,7 +354,7 @@ pub fn journal(base: &Path, id: &str, msg: &str) -> Result<()> {
 }
 pub fn restore_apk(tv: &Target, base: &Path, s: &Snapshot, name: &str) -> Result<()> {
     ensure!(
-        valid_package(name) && identity(tv)? == s.device,
+        valid_id(&s.id) && valid_package(name) && identity(tv)? == s.device,
         "Копия несовместима"
     );
     let hashes = s.apks.get(name).context("В копии нет APK")?;

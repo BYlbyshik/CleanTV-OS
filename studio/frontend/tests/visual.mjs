@@ -82,6 +82,20 @@ try {
               changes: [{ key: "duration", from: 1, to: 0.5, description: "test" }],
               warnings: [],
             };
+          case "fastboot":
+            if ("serial" in args.request) throw new Error("Fastboot must not reuse ADB serial");
+            return connected
+              ? [
+                  {
+                    serial: "test-usb",
+                    variables: { product: "TEST_FASTBOOT" },
+                    warnings: ["test fastboot warning"],
+                  },
+                ]
+              : [];
+          case "backup":
+            window.backupArgs = args.request;
+            return "test backup result";
           case "backups":
             return [
               {
@@ -91,7 +105,7 @@ try {
                 apks: 1,
                 apkNames: ["test.app"],
                 changes: ["scale"],
-                warnings: [],
+                warnings: ["test backup warning"],
               },
             ];
           default:
@@ -118,6 +132,10 @@ try {
   await button("Светлая тема").click();
   await screenshot("light");
   await button("Тёмная тема").click();
+  await button("Прошивка", nav).click();
+  await button("Проверить Fastboot").click();
+  await page.getByText("Устройства в режиме Fastboot не обнаружены.").waitFor();
+  await button("Обзор", nav).click();
   await page.setViewportSize({ width: 880, height: 620 });
   await screenshot("compact");
   await button("Подключить ТВ").click();
@@ -143,6 +161,28 @@ try {
     await button(name, nav).click();
     await page.locator('[aria-busy="false"]').waitFor();
     await checkWidth();
+    if (name === "Прошивка") {
+      await button("Проверить Fastboot").click();
+      await page.getByText("TEST_FASTBOOT").waitFor();
+      await page.getByText("test fastboot warning").waitFor();
+    }
+    if (name === "Резервные копии") {
+      await page.getByText("test backup warning").waitFor();
+      const options = page.getByRole("checkbox");
+      assert.equal(await options.count(), 3);
+      for (const check of await options.all()) assert.equal(await check.isChecked(), false);
+      await page.getByLabel(/Добавить медиафайлы/).check();
+      await page.getByLabel(/Скопировать доступные/).check();
+      await button("Создать копию").click();
+      await page.getByText("test backup result").waitFor();
+      assert.deepEqual(await page.evaluate(() => window.backupArgs), {
+        op: "backup",
+        serial: "192.168.1.15:5555",
+        apks: false,
+        media: true,
+        partitions: true,
+      });
+    }
     if (name === "Приложения") {
       await page.getByText("test.app", { exact: false }).first().click();
       await button("Удалить").click();

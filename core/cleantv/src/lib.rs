@@ -81,7 +81,29 @@ impl App {
                 open::that(&self.root)?;
                 return Ok(json!(self.root));
             }
-            "flash" => return Ok(json!(flash_engine::inspect(Path::new(field(r, "path")?))?)),
+            "flash" => {
+                return Ok(json!(flash_engine::inspect_with_key(
+                    Path::new(field(r, "path")?),
+                    Some(&self.root.join("firmware-ed25519.pub"))
+                )?))
+            }
+            "fastboot" => {
+                let exe = if cfg!(windows) {
+                    "fastboot.exe"
+                } else {
+                    "fastboot"
+                };
+                let mut path = self.bin.join(exe);
+                if !path.is_file() {
+                    path = self
+                        .adb
+                        .as_ref()
+                        .context("Fastboot недоступен")?
+                        .path()
+                        .with_file_name(exe);
+                }
+                return Ok(json!(flash_engine::fastboot::inspect(&path)?));
+            }
             "tools" | "set_adb" => {
                 let config = self.root.join("adb.txt");
                 let path = if op == "tools" {
@@ -172,11 +194,20 @@ impl App {
             "apply" => self.apply(&tv, r, progress)?,
             "backup" => {
                 let want = r["apks"].as_bool().unwrap_or(false);
-                let s = backup::capture(&tv, &self.backups, vec![], want, progress)?;
+                let s = backup::capture_extended(
+                    &tv,
+                    &self.backups,
+                    want,
+                    r["media"].as_bool().unwrap_or(false),
+                    r["partitions"].as_bool().unwrap_or(false),
+                    progress,
+                )?;
                 json!(format!(
-                    "Сохранена копия {} · APK {} · предупреждения {}",
+                    "Сохранена копия {} · APK {} · медиа {} · разделы {} · предупреждения {}",
                     s.id,
                     s.apks.len(),
+                    s.media.len(),
+                    s.partitions.len(),
                     s.warnings.len()
                 ))
             }

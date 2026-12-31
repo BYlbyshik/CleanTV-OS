@@ -15,10 +15,11 @@ import {
   Sparkles,
   Trash2,
   Tv,
+  Usb,
 } from "lucide-react";
 import { useStudio } from "./Studio";
 import { Details, Facts, OpenFolder, Panel, Refresh, Warnings, useAction } from "./UI";
-import type { Applied, Backup, Plan, Preflight, Tier } from "./api";
+import type { Applied, Backup, FastbootDevice, Plan, Preflight, Tier } from "./api";
 import { format, ram, size, when } from "./utils";
 import { Summary } from "./Inspector";
 
@@ -290,6 +291,11 @@ export function Launcher() {
 export function Firmware() {
   const { run, busy, go } = useStudio();
   const [result, setResult] = useState<Preflight>();
+  const [devices, setDevices] = useState<FastbootDevice[]>();
+  async function scan() {
+    setDevices(undefined);
+    setDevices(await run({ op: "fastboot" }));
+  }
   const [path, setPath] = useState("");
   async function check() {
     const file = await run({ op: "choose", kind: "image" });
@@ -319,6 +325,8 @@ export function Firmware() {
                 ["Размер", format(result.size, " Б")],
                 ["После распаковки", format(result.expanded_size, " Б")],
                 ["SHA-256", result.sha256],
+                ["Файл .sha256", result.checksum_verified ? "Совпадает" : "Не подтверждён"],
+                ["Подпись Ed25519", result.signature_verified ? "Подтверждена ключом владельца" : "Не подтверждена"],
               ]}
             />
             <Warnings items={result.blocked} />
@@ -331,10 +339,33 @@ export function Firmware() {
           <b>Запись заблокирована</b>
           <p>
             Для записи требуется подтверждённая совместимость устройства, аппаратной ревизии и образа, а также
-            проверенный способ восстановления. Эта версия выполняет только проверку файла.
+            проверенный способ восстановления. Эта версия поддерживает проверку файла и чтение параметров
+            Fastboot.
           </p>
         </div>
       </div>
+      <Panel title="Устройства Fastboot" extra={<Usb className="accent" />}>
+        <p>
+          Проверьте параметры подключённых по USB устройств, которые уже находятся в режиме Fastboot. Studio
+          только читает данные, без перезагрузки и записи разделов.
+        </p>
+        <button disabled={!!busy} onClick={() => void scan()}>
+          <Usb />
+          Проверить Fastboot
+        </button>
+        {devices?.length === 0 && <p role="status">Устройства в режиме Fastboot не обнаружены.</p>}
+        {devices?.map((device, i) => (
+          <div className="copy" key={device.serial + i}>
+            <h3 className="mono">{device.serial}</h3>
+            {Object.keys(device.variables).length ? (
+              <Facts rows={Object.entries(device.variables)} />
+            ) : (
+              <p>Параметры недоступны.</p>
+            )}
+            <Warnings items={device.warnings} />
+          </div>
+        ))}
+      </Panel>
       <Panel title="Модернизация без перепрошивки">
         <p>Установите лаунчер и настройте анимации, сохранив штатное ядро и драйверы.</p>
         <button onClick={() => go("optimize")}>
@@ -350,6 +381,8 @@ export function Backups({ restore = false }: { restore?: boolean }) {
   const { run, busy, ask, notify, go } = useStudio();
   const [copies, setCopies] = useState<Backup[]>();
   const [apks, setApks] = useState(false);
+  const [media, setMedia] = useState(false);
+  const [partitions, setPartitions] = useState(false);
   const [saved, setSaved] = useState("");
   async function load() {
     const results = await run({ op: "backups" });
@@ -359,7 +392,8 @@ export function Backups({ restore = false }: { restore?: boolean }) {
     void load();
   }, []);
   async function backup() {
-    const path = await run({ op: "backup", apks });
+    setSaved("");
+    const path = await run({ op: "backup", apks, media, partitions });
     if (path !== undefined) {
       setSaved(path);
       await load();
@@ -392,7 +426,8 @@ export function Backups({ restore = false }: { restore?: boolean }) {
         <Panel title="Параметры восстановления" extra={<History className="accent" />}>
           <p>
             Из копии можно вернуть значения системных анимаций и доступные APK отсутствующих приложений.
-            Домашний экран выбирается отдельно в разделе «Лаунчер».
+            Домашний экран выбирается отдельно в разделе «Лаунчер». Медиафайлы возвращаются вручную. Запись
+            образов разделов заблокирована.
           </p>
         </Panel>
       ) : (
@@ -410,6 +445,37 @@ export function Backups({ restore = false }: { restore?: boolean }) {
             />
             Также сохранить доступные APK приложений
           </label>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={media}
+              disabled={!!busy}
+              onChange={(event) => setMedia(event.target.checked)}
+            />
+            Добавить медиафайлы из доступных папок Pictures, Movies, Music и DCIM в /sdcard
+          </label>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={partitions}
+              disabled={!!busy}
+              onChange={(event) => setPartitions(event.target.checked)}
+            />
+            Скопировать доступные для чтения разделы boot, dtbo и vbmeta
+          </label>
+          {(media || partitions) && (
+            <Warnings
+              items={[
+                "Копия может содержать личные данные. Проверьте свободное место на компьютере и дождитесь завершения длительной передачи.",
+                ...(media ? ["Медиафайлы восстанавливаются вручную из папки копии."] : []),
+                ...(partitions
+                  ? [
+                      "Разделы читаются с текущими правами. Studio не записывает образы обратно на устройство.",
+                    ]
+                  : []),
+              ]}
+            />
+          )}
           <div className="actions">
             <button className="primary" disabled={!!busy} onClick={() => void backup()}>
               <Archive />

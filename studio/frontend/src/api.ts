@@ -89,10 +89,13 @@ export type Backup = {
   apkNames: string[];
   warnings: string[];
 };
+export type FastbootDevice = { serial: string; variables: Record<string, string>; warnings: string[] };
 export type Preflight = {
   size: number;
   expanded_size: number | null;
   sha256: string;
+  checksum_verified: boolean;
+  signature_verified: boolean;
   format: string;
   blocked: string[];
 };
@@ -118,7 +121,7 @@ type Args = {
   flash: PathArgs;
   plan: { profile: Tier; scale?: number; upgrade: boolean };
   apply: { id: string };
-  backup: { apks?: boolean };
+  backup: { apks?: boolean; media?: boolean; partitions?: boolean };
   restore: { id: string; key?: string };
 };
 type Results = {
@@ -130,6 +133,7 @@ type Results = {
   packages: Package[];
   analyze: Analysis;
   flash: Preflight;
+  fastboot: FastbootDevice[];
   plan: Plan;
   apply: Applied;
   backups: Backup[];
@@ -165,6 +169,7 @@ const labels = {
   home_settings: "Открытие настроек",
   open_folder: "Открытие папки",
   flash: "Проверка образа",
+  fastboot: "Чтение сведений Fastboot",
   plan: "Формирование плана",
   apply: "Применение изменений",
   backup: "Резервное копирование",
@@ -185,6 +190,7 @@ export const localOps = new Set<Op>([
   "set_adb",
   "open_folder",
   "flash",
+  "fastboot",
 ]);
 export async function execute<O extends Op>(request: Request<O>, serial?: string) {
   if (!isTauri()) throw new Error("Для доступа к ADB откройте настольное приложение CleanTV Studio.");

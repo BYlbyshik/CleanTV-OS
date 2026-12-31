@@ -36,6 +36,10 @@ struct Args {
     #[arg(long)]
     apks: bool,
     #[arg(long)]
+    media: bool,
+    #[arg(long)]
+    partitions: bool,
+    #[arg(long)]
     upgrade: bool,
     #[arg(long)]
     stdin: bool,
@@ -47,7 +51,7 @@ fn main() -> Result<()> {
     let request: Value = if a.stdin {
         serde_json::from_reader(std::io::stdin().lock())?
     } else {
-        json!({"op":a.op,"serial":a.serial,"address":a.address,"path":a.path,"remote":a.remote,"package":a.package,"command":a.command,"id":a.id,"key":a.key,"scale":a.scale,"profile":a.profile,"format":a.format,"apks":a.apks,"upgrade":a.upgrade})
+        json!({"op":a.op,"serial":a.serial,"address":a.address,"path":a.path,"remote":a.remote,"package":a.package,"command":a.command,"id":a.id,"key":a.key,"scale":a.scale,"profile":a.profile,"format":a.format,"apks":a.apks,"media":a.media,"partitions":a.partitions,"upgrade":a.upgrade})
     };
     if matches!(
         request["op"].as_str(),

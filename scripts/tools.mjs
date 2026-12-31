@@ -1,4 +1,4 @@
-// Pin the Apache-licensed android-tools-static release instead of redistributing SDK archives.
+// Pin android-tools-static. Its components and license terms are in resources/licenses/ADB.txt.
 import { mkdirSync, existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
