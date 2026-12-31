@@ -359,6 +359,29 @@ impl App {
         Ok(output)
     }
 }
+// DevicePolicy also logs unrelated app lists (for example personal apps).
+// Look for an actual ComponentName or an explicit owner/admin package field.
+fn sensitive_binding(output: &str, name: &str) -> bool {
+    let component = format!("{name}/");
+    output.lines().any(|line| {
+        let lower = line.to_ascii_lowercase();
+        if lower.contains("permission denial")
+            || lower.contains("permission denied")
+            || lower.contains("securityexception")
+        {
+            return true;
+        }
+        let fields =
+            line.split(|c: char| !(c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '/')));
+        fields.into_iter().any(|field| {
+            field.starts_with(&component)
+                || (field == name
+                    && ["package", "admin", "owner"]
+                        .iter()
+                        .any(|key| lower.contains(key)))
+        })
+    })
+}
 fn guard_package(tv: &Target, name: &str) -> Result<()> {
     let home = backup::home(tv).context("Не удалось определить основной экран")?;
     ensure!(
@@ -374,7 +397,7 @@ fn guard_package(tv: &Target, name: &str) -> Result<()> {
     ] {
         let output = tv.shell(cmd)?;
         ensure!(
-            !output.contains(name) && !output.contains("Permission Denial"),
+            !output.is_empty() && !sensitive_binding(&output, name),
             "Пакет используется системой или не удалось проверить зависимости"
         );
     }
@@ -384,6 +407,23 @@ fn guard_package(tv: &Target, name: &str) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn administrator_guard_ignores_inventory_but_blocks_components() {
+        let name = "org.cleantv.launcher";
+        assert!(!sensitive_binding(
+            "6: org.cleantv.launcher\n7: com.android.gallery3d",
+            name
+        ));
+        assert!(!sensitive_binding("org.cleantv.launcher2/.Admin", name));
+        for line in [
+            "ComponentInfo{org.cleantv.launcher/.Admin}",
+            "package=org.cleantv.launcher",
+            "Permission Denial",
+            "a/.Reader:org.cleantv.launcher/.Accessibility",
+        ] {
+            assert!(sensitive_binding(line, name))
+        }
+    }
     #[test]
     fn no_blank_ids() {
         assert!(field(&json!({"id":" "}), "id").is_err())
