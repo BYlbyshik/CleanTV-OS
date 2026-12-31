@@ -1,0 +1,43 @@
+# CleanTV OS
+
+[Русский](README.md) · [Downloads](https://github.com/BYlbyshik/CleanTV-OS/releases/tag/v0.1.0) · [Build guide](docs/BUILD.md) · [Recovery](docs/RECOVERY.md) · [Test report](docs/TESTING.md)
+
+CleanTV OS combines a local desktop application, a command-line client and a native Android TV home screen. Studio and the CLI run on your computer. The launcher is the only CleanTV package installed on your TV. No CleanTV account, cloud service, advertising or analytics is involved.
+
+**0.1.0 is a prerelease.** Android behaviour was tested on an API 35 emulator. A physical Xiaomi Mi TV 4A has yet to be verified. No supported flashing or hardware recovery profile exists. The image inspector and Fastboot inventory are read-only.
+
+![Studio dashboard](docs/images/studio.png)
+
+## Install
+
+Choose the x64 Windows installer or the amd64 DEB for Ubuntu 24.04. The DEB includes both Studio and the CLI. Standalone Windows and Linux CLI executables and the signed APK are separate downloads. Check the SHA-256 digest against `SHA256SUMS` from the release. The Windows executable has no Authenticode signature.
+
+- On Windows, run the setup executable. It includes the WebView2 offline installer. A vendor driver may still be required for USB.
+- On Ubuntu, run `sudo apt install ./CleanTV-Studio-0.1.0-amd64.deb`. APT can install system GTK and WebKitGTK dependencies. Make a standalone Linux CLI download executable with `chmod +x cleantv-cli-linux-x86_64`.
+- On the TV, Android 6.0 or later is required. Install the APK from Studio or use the standalone package. Android decides whether you can select a replacement HOME. Studio currently uses Russian labels. The launcher includes English and Russian.
+
+## Connect and upgrade
+
+1. Enable developer options and debugging on a TV you own or manage. Use a trusted private network or a supported USB connection. Approve only the intended computer on the TV.
+2. Open **Подключение**. Select the matching serial, a discovered mDNS service, or enter an IP and port. For wireless debugging, pair with the temporary code and pairing port first, then connect to the normal service port. Port numbers may differ.
+3. Check **Система** for the reported device, firmware, packages and capability warnings. Export a masked profile. Under **Резервные копии** you can optionally copy user APKs, accessible shared media and directly readable boot partitions.
+4. Select **Модернизация** on the connected dashboard or use **Оптимизация** to choose a preset. Read the plan before applying. Studio captures a snapshot, optionally installs the bundled launcher, verifies each setting, probes Android services and compares two samples.
+5. Launch CleanTV manually. Check the remote, app grid, TV inputs and settings before selecting a default home. Keep the factory launcher enabled. Turn debugging off when finished.
+
+![Launcher favourites on a test emulator](docs/images/launcher.png)
+
+Use the D-pad to move, OK to open an app and long OK to edit favourites, hide or move a tile. Press Back to cancel moving. Personalisation controls columns, tile height, theme, accent, wallpaper and animations. Input selection depends on the TV Input Framework and vendor handlers.
+
+## Scope of this release
+
+- ADB operations use a selected serial, timeouts and separate command arguments. Studio has interactive controls for apps, logs, screenshots, file transfer and shell commands. Use the CLI for an ongoing shell session.
+- The inspector reports available processor, memory, display, codec, boot, process, network and package data. Missing metrics remain unknown. SQLite keeps a bounded local history. Two samples alone cannot prove a lasting improvement.
+- Four profiles manage transition duration. Package classification is advisory. No system package is automatically disabled. Cache trimming is a separate irreversible request. App data is outside APK backups.
+- Rollback covers the three animation scales and reinstalling a missing user APK when all saved splits pass integrity checks. Select the original HOME separately. Media can be copied back manually. No partition write or automatic OS restore is implemented.
+- The firmware section identifies image headers, compares companion checksums, verifies optional detached Ed25519 signatures against an independently provisioned key and reads Fastboot variables on already connected devices. None of these checks permits writes.
+
+## Privacy and development
+
+The app bundles ADB, Fastboot and the signed launcher. It requires no Python, Java, Node.js or separate Android SDK at runtime. Discovery uses the local network. Profiles, logs, backups and screenshots can contain private information. Local storage is not encrypted by CleanTV. Review masked exports before sharing.
+
+[Architecture](docs/ARCHITECTURE.md) · [CLI reference](docs/CLI.md) · [Developer instructions](docs/BUILD.md) · [Changelog](CHANGELOG.md). The project code is [GPL-3.0-only](LICENSE). Separate component notices are in [resources/licenses](resources/licenses) and [launcher/gradle](launcher/gradle). Corresponding third-party build sources are available from the [Android Tools release](https://github.com/meator/android-tools-static/releases/tag/36.0.1). No proprietary TV firmware or signing keys are included.
