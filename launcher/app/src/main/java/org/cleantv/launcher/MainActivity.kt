@@ -3,10 +3,10 @@
 package org.cleantv.launcher
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.app.role.RoleManager
 import android.content.*
 import android.content.res.ColorStateList
+import android.text.TextUtils
 import android.graphics.*
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.StateListDrawable
@@ -25,6 +25,8 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 class MainActivity : Activity() {
+    @Volatile internal var homeFocused = false
+        private set
     private val worker = Executors.newSingleThreadExecutor()
     private val storage by lazy { getSharedPreferences("home", MODE_PRIVATE) }
     private val pictures by lazy { ArtCache(applicationContext) }
@@ -35,11 +37,11 @@ class MainActivity : Activity() {
     }
     internal fun px(v: Int) = (v * scale).roundToInt().coerceAtLeast(1)
     private val tabs = listOf(R.string.favorites, R.string.applications, R.string.inputs)
-    private val heights = listOf(70, 87, 116)
-    private val mode get() = storage.getInt("mode", 0).coerceIn(0, 2)
-    private val swatch get() = storage.getInt("swatch", 0).coerceIn(0, 2)
-    private val columns get() = storage.getInt("columns", 5).coerceIn(3, 7)
-    private val height get() = storage.getInt("height", 1).coerceIn(0, 2)
+    private lateinit var look: HomeSettings
+    private val columns get() = look.columns
+    private var inviteVisible = false
+    private var invitation: LinearLayout? = null
+    private val release by lazy { packageManager.getPackageInfo(packageName, 0).versionCode }
     private val motion get() = storage.getBoolean("motion", true)
     private lateinit var palette: Palette
     private lateinit var root: LinearLayout
@@ -60,7 +62,7 @@ class MainActivity : Activity() {
     private var loaded = false
     private var failed = false
     private var moving: String? = null
-    private var dialog: AlertDialog? = null
+    private var dialog: android.app.Dialog? = null
 
     private val packages = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -74,7 +76,10 @@ class MainActivity : Activity() {
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
-        page = state?.getInt("page", 0)?.coerceIn(0,2) ?: 0
+        look = HomeSettings(storage::getInt)
+        page = state?.getInt("page", look.startup)?.coerceIn(0, 2) ?: look.startup
+        inviteVisible = showInvite(storage.getInt("invitation", -1), release,
+            state?.takeIf { it.containsKey("inviteVisible") }?.getBoolean("inviteVisible"))
         immersive()
         layout()
         refresh()
@@ -99,25 +104,35 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        homeFocused = hasWindowFocus()
         network()
+        AutoCare.onHome(this)
         if (page == 2 && loaded) refreshSources()
+    }
+
+    override fun onPause() {
+        homeFocused = false
+        super.onPause()
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         dialog?.dismiss()
         cancelMove()
-        page = 0
+        page = look.startup
         render(0)
+        if (page == 2) refreshSources()
     }
 
     override fun onSaveInstanceState(state: Bundle) {
         super.onSaveInstanceState(state)
         state.putInt("page", page)
+        state.putBoolean("inviteVisible", inviteVisible)
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
+        homeFocused = hasFocus
         if (hasFocus) immersive()
     }
 
@@ -158,7 +173,9 @@ class MainActivity : Activity() {
                         ids("hidden").orEmpty().toSet(), columns - 1)
                     if (apps.isNotEmpty() && !storage.contains("favourites")) save()
                 }
-                render(if (initial || grid.hasFocus()) position.coerceAtLeast(0) else null)
+                val first = initial && inviteVisible
+                render(if (!first && (initial || grid.hasFocus())) position.coerceAtLeast(0) else null)
+                if (first) top[page].requestFocus()
             }
         }
         if (page == 2) refreshSources()
@@ -170,7 +187,7 @@ class MainActivity : Activity() {
             runOnUiThread {
                 if (isDestroyed) return@runOnUiThread
                 sources = available
-                if (page == 2) render(grid.selectedItemPosition.coerceAtLeast(0))
+                if (page == 2) render(if (invitation?.hasFocus() == true) null else grid.selectedItemPosition.coerceAtLeast(0))
             }
         }
     }
@@ -223,11 +240,77 @@ class MainActivity : Activity() {
         }
     }
 
+    private fun actionButton(title: Int, icon: Int? = null, action: () -> Unit): TextView {
+        val focus = intArrayOf(android.R.attr.state_focused)
+        val colours = ColorStateList(arrayOf(focus, intArrayOf()), intArrayOf(palette.onAccent, palette.accent))
+        return text(getString(title), 14, true).apply {
+            isFocusable = true
+            gravity = Gravity.CENTER
+            setTextColor(colours)
+            setPadding(px(14), 0, px(14), 0)
+            if (icon != null) {
+                val glyph = this@MainActivity.getDrawable(icon)?.mutate()?.apply {
+                    setTintList(colours)
+                    setBounds(0, 0, px(18), px(18))
+                }
+                setCompoundDrawablesRelative(glyph, null, null, null)
+                compoundDrawablePadding = px(7)
+            }
+            background = StateListDrawable().apply {
+                addState(focus, shape(palette.accent, px(24)))
+                addState(intArrayOf(), shape(palette.picked, px(24), px(1),
+                    mix(palette.picked, palette.accent, .30f)))
+            }
+            setOnClickListener { action() }
+        }
+    }
+
+    private fun hideInvitation() {
+        inviteVisible = false
+        invitation?.let { root.removeView(it) }
+        invitation = null
+        render(grid.selectedItemPosition.coerceAtLeast(0))
+    }
+
+    private fun openSetup() {
+        if (inviteVisible) hideInvitation()
+        open(Intent(this, SetupActivity::class.java))
+    }
+
+    private fun welcome(): LinearLayout = horizontal().apply {
+        background = shape(palette.surface, px(17), px(1), mix(palette.surface, palette.accent, .25f))
+        setPadding(px(16), 0, px(14), 0)
+        addView(ImageView(this@MainActivity).apply {
+            setImageResource(R.drawable.home_magic)
+            setColorFilter(palette.accent)
+        }, px(25), px(25))
+        gap(15)
+        val copy = LinearLayout(this@MainActivity).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(text(getString(R.string.home_invite), 16, true), -1, px(22))
+            addView(text(getString(R.string.home_invite_hint), 13).apply {
+                setTextColor(palette.quiet)
+                setSingleLine()
+                ellipsize = TextUtils.TruncateAt.END
+            }, -1, px(21))
+        }
+        addView(copy, LinearLayout.LayoutParams(0, -1, 1f))
+        gap(10)
+        addView(actionButton(R.string.home_begin) { openSetup() }, -2, px(36))
+        gap(6)
+        addView(button(R.string.home_skip) { hideInvitation() }, -2, px(36))
+    }
+
+    private fun backdrop(): Landscape =
+        Landscape(palette, photo.takeIf { storage.getBoolean("usePhoto", true) }, look.scene)
+
     private fun layout() {
-        palette = Palette(mode, swatch)
+        look = HomeSettings(storage::getInt)
+        palette = Palette(look.mode, look.swatch)
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = Landscape(palette, photo)
+            background = backdrop()
             setPadding(px(43), px(22), px(43), px(15))
         }
         val header = horizontal()
@@ -243,6 +326,8 @@ class MainActivity : Activity() {
         }}
         top.forEach { header.addView(it, -2, px(40)) }
         header.space()
+        header.addView(actionButton(R.string.home_setup, R.drawable.home_magic) { openSetup() }, -2, px(40))
+        header.gap(10)
         header.addView(button(R.string.tune, R.drawable.tune) { personalise() }, px(40), px(40))
         header.gap(10)
         header.addView(button(R.string.system, R.drawable.settings) { open(Intent(Settings.ACTION_SETTINGS)) }, px(40), px(40))
@@ -257,20 +342,31 @@ class MainActivity : Activity() {
             format24Hour = format
             format12Hour = if (isDate) format else "h:mm a"
             setTextColor(if (isDate) palette.quiet else palette.text)
-            typeface = Typeface.create(if (isDate) "sans-serif" else "sans-serif-light", Typeface.NORMAL)
+            typeface = when {
+                isDate -> Typeface.SANS_SERIF
+                look.clock == 2 -> Typeface.DEFAULT_BOLD
+                look.clock == 1 -> Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                else -> Typeface.create("sans-serif-light", Typeface.NORMAL)
+            }
             includeFontPadding = false
             setTextSize(TypedValue.COMPLEX_UNIT_PX, px(size).toFloat())
             if (!isDate) letterSpacing = -.035f
         }
-        hero.addView(clock(76, "HH:mm"))
+        if (look.hasClock) hero.addView(clock(look.clockSize, "HH:mm"))
         val metadata = horizontal()
-        metadata.addView(clock(17, DateFormat.getBestDateTimePattern(java.util.Locale.getDefault(), "EEEEdMMMM"), true))
-        metadata.gap(18)
-        metadata.addView(View(this).apply { background = shape(palette.quiet, px(2)) }, px(3), px(3))
-        metadata.gap(18)
+        val showNetwork = storage.getBoolean("network", true)
+        if (look.hasDate) {
+            val skeleton = if (look.date == 0) "EEEEdMMMM" else "dMMM"
+            metadata.addView(clock(17, DateFormat.getBestDateTimePattern(java.util.Locale.getDefault(), skeleton), true))
+            if (showNetwork) {
+                metadata.gap(18)
+                metadata.addView(View(this).apply { background = shape(palette.quiet, px(2)) }, px(3), px(3))
+                metadata.gap(18)
+            }
+        }
         status = text("", 15, true)
-        metadata.addView(status)
-        hero.addView(metadata, -1, px(34))
+        if (showNetwork) metadata.addView(status)
+        if (look.hasDate || showNetwork) hero.addView(metadata, -1, px(34))
         root.addView(hero, -1, px(170))
         val line = horizontal()
         line.gap(10)
@@ -292,7 +388,7 @@ class MainActivity : Activity() {
             numColumns = columns
             stretchMode = GridView.STRETCH_COLUMN_WIDTH
             horizontalSpacing = px(2)
-            verticalSpacing = px(2)
+            verticalSpacing = px((look.gutter - 3).coerceAtLeast(1))
             selector = ColorDrawable(Color.TRANSPARENT)
             isVerticalScrollBarEnabled = false
             overScrollMode = View.OVER_SCROLL_NEVER
@@ -305,10 +401,18 @@ class MainActivity : Activity() {
             }
             setOnFocusChangeListener { _, _ -> tiles.highlight() }
         }
-        tiles = Tiles(this, grid, palette, pictures, worker, heights[height], motion)
+        tiles = Tiles(this, grid, palette, pictures, worker, look, motion)
         grid.adapter = tiles
         root.addView(grid, LinearLayout.LayoutParams(-1, 0, 1f))
+        invitation = if (inviteVisible) welcome().also { bar ->
+            root.addView(bar, LinearLayout.LayoutParams(-1, px(61)).apply {
+                topMargin = px(7)
+                marginStart = px(7)
+                marginEnd = px(7)
+            })
+        } else null
         setContentView(root)
+        if (inviteVisible) storage.edit().putInt("invitation", release).apply()
         network()
         render(0)
     }
@@ -351,7 +455,8 @@ class MainActivity : Activity() {
             else -> ""
         }
         tiles.entries = entries + addButton
-        val heroHeight = px(if (page == 0 && tiles.count <= columns) 202 else 170)
+        hero.visibility = if (look.hero == 2) View.GONE else View.VISIBLE
+        val heroHeight = px(look.bannerHeight(page == 0 && tiles.count <= columns, inviteVisible))
         if (hero.layoutParams.height != heroHeight) {
             hero.layoutParams = LinearLayout.LayoutParams(-1, heroHeight)
         }
@@ -393,8 +498,8 @@ class MainActivity : Activity() {
         val labels = mutableListOf(if (id in shelf.favourites) R.string.unfavorite else R.string.add_favorite,
             R.string.hide, R.string.app_info)
         if (shelf.visible(page == 0).size > 1) labels.add(1, R.string.move)
-        choose(entry.title, labels.map { getString(it) }) { which ->
-            when (labels[which]) {
+        fun runAction(label: Int) {
+            when (label) {
                 R.string.move -> {
                     original = shelf
                     moving = id
@@ -406,6 +511,16 @@ class MainActivity : Activity() {
             if (moving == null) save()
             render(position)
         }
+        val choices = labels.map { label ->
+            val icon = when (label) {
+                R.string.move -> R.drawable.home_move
+                R.string.hide -> R.drawable.home_hide
+                R.string.app_info -> R.drawable.settings
+                else -> R.drawable.star
+            }
+            SheetRow(getString(label), icon = icon) { runAction(label) }
+        }
+        sheet(entry.title, R.string.home_app_menu, choices)
     }
 
     private fun cancelMove() {
@@ -440,8 +555,12 @@ class MainActivity : Activity() {
             }
             if (delta != 0) shelf = shelf.move(page == 0, chosen, delta)
             render(shelf.visible(page == 0).indexOf(chosen))
-        } else if (key == KeyEvent.KEYCODE_MENU && grid.isFocused && page != 2) {
-            menu(grid.selectedItemPosition)
+        } else if (key == KeyEvent.KEYCODE_MENU) {
+            if (grid.isFocused && page != 2 && tiles.entries.getOrNull(grid.selectedItemPosition)?.id != null)
+                menu(grid.selectedItemPosition)
+            else personalise()
+        } else if (invitation?.hasFocus() == true && (key == KeyEvent.KEYCODE_DPAD_UP || key == KeyEvent.KEYCODE_BACK)) {
+            if (tiles.count > 0) grid.requestFocus() else top[page].requestFocus()
         } else if (key == KeyEvent.KEYCODE_BACK && (page != 0 || grid.isFocused)) {
             if (page != 0) {
                 page = 0
@@ -449,7 +568,7 @@ class MainActivity : Activity() {
             } else top[page].requestFocus()
         } else if (key == KeyEvent.KEYCODE_DPAD_UP && grid.isFocused && grid.selectedItemPosition < columns) {
             top[page].requestFocus()
-        } else if (key == KeyEvent.KEYCODE_DPAD_DOWN && !grid.isFocused && tiles.count > 0) {
+        } else if (key == KeyEvent.KEYCODE_DPAD_DOWN && !grid.isFocused && invitation?.hasFocus() != true && tiles.count > 0) {
             grid.requestFocus()
             grid.setSelection(0)
         } else return super.dispatchKeyEvent(event)
@@ -457,77 +576,196 @@ class MainActivity : Activity() {
         return true
     }
 
-    private fun choose(title: String, options: List<String>, onPick: (Int) -> Unit) {
-        if (options.isEmpty()) return
-        val theme = if (palette.light) AlertDialog.THEME_DEVICE_DEFAULT_LIGHT else AlertDialog.THEME_DEVICE_DEFAULT_DARK
+    private fun sheet(title: String, help: Int, rows: List<SheetRow>, index: Int = 0,
+                      back: (() -> Unit)? = null) {
+        if (rows.isEmpty() || isDestroyed || isFinishing) return
         dialog?.dismiss()
-        dialog = AlertDialog.Builder(this, theme).setTitle(title)
-            .setItems(options.toTypedArray()) { _, i -> onPick(i) }.show()
+        dialog = RemoteSheet(this, palette, title, getString(help), rows, index, back).also { it.display() }
     }
 
-    private fun personalise() {
-        val modes = listOf(R.string.dark, R.string.light, R.string.oled)
-        val colours = listOf(R.string.mint, R.string.ice, R.string.rose)
-        val sizes = listOf(R.string.compact, R.string.normal, R.string.large)
-        val actions = mutableListOf<Pair<String, () -> Unit>>()
-        fun action(label: Int, value: String? = null, handler: () -> Unit) {
-            actions.add((getString(label) + if (value == null) "" else "    ·    $value") to handler)
-        }
-        fun setNumber(name: String, value: Int) {
-            storage.edit().putInt(name, value).apply()
-            layout()
-        }
-        fun select(label: Int, key: String, values: List<Int>, selected: Int) {
-            action(label, getString(values[selected])) {
-                choose(getString(label), values.map { getString(it) }) { setNumber(key, it) }
+    private fun licenses(back: () -> Unit) {
+        worker.execute {
+            val notice = runCatching { assets.open("third-party.txt").bufferedReader().use { it.readText() } }
+            runOnUiThread {
+                if (isFinishing || isDestroyed || dialog?.isShowing == true) return@runOnUiThread
+                val content = notice.getOrNull() ?: return@runOnUiThread notify(R.string.unavailable)
+                val page = android.app.Dialog(this, android.R.style.Theme_Material_Dialog_NoActionBar)
+                val window = requireNotNull(page.window)
+                window.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+                window.decorView.systemUiVisibility = this.window.decorView.systemUiVisibility
+                val sheet = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(px(26), px(18), px(26), px(15))
+                    background = shape(palette.surface, px(21))
+                    addView(text(getString(R.string.home_licenses), 22, true), -1, px(38))
+                }
+                val scroll = ScrollView(this).apply {
+                    isFocusableInTouchMode = true
+                    addView(text(content, 14).apply {
+                        setLineSpacing(px(3).toFloat(), 1f)
+                        setPadding(0, px(8), px(8), px(8))
+                    }, -1, -2)
+                }
+                sheet.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+                sheet.addView(text(getString(R.string.home_scroll), 13).apply {
+                    setTextColor(palette.accent)
+                }, -1, px(28))
+                page.setContentView(sheet)
+                page.setOnCancelListener { back() }
+                dialog = page
+                page.show()
+                window.setLayout(px(720), px(482))
+                scroll.requestFocus()
             }
         }
-        select(R.string.themes, "mode", modes, mode)
-        select(R.string.accent, "swatch", colours, swatch)
-        action(R.string.columns, columns.toString()) {
-            choose(getString(R.string.columns), (3..7).map { it.toString() }) { setNumber("columns", it + 3) }
-        }
-        select(R.string.size, "height", sizes, height)
-        action(R.string.motion, getString(if (motion) R.string.yes else R.string.no)) {
-            storage.edit().putBoolean("motion", !motion).apply()
-            layout()
-        }
-        if (shelf.hidden.isNotEmpty()) action(R.string.hidden, shelf.hidden.size.toString()) {
-            val ids = shelf.hidden.toList()
-            choose(getString(R.string.hidden_help), ids.map { apps[it]?.title ?: it }) {
-                shelf = shelf.copy(hidden = shelf.hidden - ids[it])
-                save()
-                render(0)
+    }
+
+    private fun homePicker() {
+        if (Build.VERSION.SDK_INT >= 29) {
+            val manager = getSystemService(RoleManager::class.java)
+            if (manager != null && manager.isRoleAvailable(RoleManager.ROLE_HOME) &&
+                !manager.isRoleHeld(RoleManager.ROLE_HOME)) {
+                open(manager.createRequestRoleIntent(RoleManager.ROLE_HOME), REQUEST_HOME)
+                return
             }
         }
-        action(R.string.wallpaper) {
-            open(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                addCategory(Intent.CATEGORY_OPENABLE)
-                type = "image/*"
-                putExtra(Intent.EXTRA_LOCAL_ONLY, true)
-            }, PICK_PICTURE)
+        open(Intent(Settings.ACTION_HOME_SETTINGS))
+    }
+
+    private fun personalise(section: Int = R.string.tune, position: Int = 0, parent: (() -> Unit)? = null) {
+        val actions = mutableListOf<SheetRow>()
+        fun action(label: Int, icon: Int, value: String? = null, handler: () -> Unit) {
+            actions += SheetRow(getString(label), value, icon) { handler() }
         }
-        if (photo != null) action(R.string.reset_wall) {
-            worker.execute { wall.clear() }
-            wallpaper(null)
+        fun resume(index: Int) = personalise(section, index, parent)
+        fun group(label: Int, icon: Int) {
+            val current = actions.size
+            action(label, icon) { personalise(label, 0) { resume(current) } }
         }
-        action(R.string.home) {
-            if (Build.VERSION.SDK_INT >= 29) {
-                val manager = getSystemService(RoleManager::class.java)
-                if (manager != null && manager.isRoleAvailable(RoleManager.ROLE_HOME) &&
-                    !manager.isRoleHeld(RoleManager.ROLE_HOME)) {
-                    open(manager.createRequestRoleIntent(RoleManager.ROLE_HOME), REQUEST_HOME)
-                    return@action
+        fun toggle(label: Int, icon: Int, key: String) {
+            val current = actions.size
+            val checked = storage.getBoolean(key, true)
+            action(label, icon, getString(if (checked) R.string.yes else R.string.no)) {
+                storage.edit().putBoolean(key, !checked).apply()
+                layout()
+                resume(current)
+            }
+        }
+        fun select(label: Int, key: String, options: List<String>, index: Int,
+                   offset: Int = 0, help: Int = R.string.home_pick) {
+            val current = actions.size
+            val custom = key == "scene" && photo != null && storage.getBoolean("usePhoto", true)
+            actions += SheetRow(getString(label),
+                if (custom) getString(R.string.home_photo) else options[index]) {
+                val rows = options.mapIndexed { i, name ->
+                    val sample = if (key == "swatch") Palette(look.mode, i).accent else null
+                    SheetRow(name, sample = sample, marked = !custom && i == index) {
+                        storage.edit().apply {
+                            putInt(key, i + offset)
+                            if (key == "scene") putBoolean("usePhoto", false)
+                        }.apply()
+                        layout()
+                        resume(current)
+                    }
+                }
+                sheet(getString(label), help, rows, index) { resume(current) }
+            }
+        }
+        fun names(vararg labels: Int) = labels.map { getString(it) }
+        val help = when (section) {
+            R.string.home_style -> {
+                select(R.string.themes, "mode", names(R.string.dark, R.string.light, R.string.oled), look.mode)
+                select(R.string.accent, "swatch", names(R.string.mint, R.string.ice, R.string.rose,
+                    R.string.home_lilac, R.string.home_amber, R.string.home_lime), look.swatch)
+                if (!palette.oled) {
+                    select(R.string.home_scene, "scene", names(R.string.home_alps, R.string.home_aurora,
+                        R.string.home_dusk, R.string.home_waves, R.string.home_solid), look.scene)
+                }
+                action(R.string.wallpaper, R.drawable.home_look) {
+                    open(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE)
+                        type = "image/*"
+                        putExtra(Intent.EXTRA_LOCAL_ONLY, true)
+                    }, PICK_PICTURE)
+                }
+                if (photo != null) {
+                    if (!storage.getBoolean("usePhoto", true)) {
+                        action(R.string.home_photo, R.drawable.home_look) {
+                            storage.edit().putBoolean("usePhoto", true).apply()
+                            layout()
+                            resume(0)
+                        }
+                    }
+                    action(R.string.reset_wall, R.drawable.home_look) {
+                        worker.execute { wall.clear() }
+                        wallpaper(null)
+                        resume(0)
+                    }
+                }
+                when {
+                    photo != null && storage.getBoolean("usePhoto", true) -> R.string.home_photo_mode
+                    palette.oled -> R.string.home_oled_hint
+                    else -> R.string.home_theme_hint
                 }
             }
-            open(Intent(Settings.ACTION_HOME_SETTINGS))
+            R.string.home_display -> {
+                select(R.string.home_banner, "hero", names(R.string.home_panorama, R.string.home_small,
+                    R.string.home_none), look.hero)
+                if (look.hero != 2) {
+                    select(R.string.home_clock, "clock", names(R.string.home_regular, R.string.compact,
+                        R.string.home_heavy, R.string.home_none), look.clock)
+                    select(R.string.home_date, "date", names(R.string.home_full, R.string.home_short,
+                        R.string.home_none), look.date)
+                    toggle(R.string.home_network, R.drawable.wifi, "network")
+                }
+                R.string.home_time_hint
+            }
+            R.string.home_layout -> {
+                select(R.string.columns, "columns", (3..7).map { it.toString() }, columns - 3, 3)
+                select(R.string.size, "height", names(R.string.compact, R.string.normal, R.string.large), look.height)
+                select(R.string.home_density, "spacing", names(R.string.home_dense, R.string.normal,
+                    R.string.home_space), look.spacing)
+                select(R.string.home_labels, "labels", names(R.string.home_regular, R.string.home_heavy,
+                    R.string.home_focus_only, R.string.home_none), look.labels)
+                select(R.string.home_corners, "corner", names(R.string.home_angular, R.string.home_rounded,
+                    R.string.home_pill), look.corner)
+                R.string.home_grid_hint
+            }
+            else -> {
+                action(R.string.home_setup, R.drawable.home_magic) { openSetup() }
+                group(R.string.home_style, R.drawable.home_look)
+                group(R.string.home_display, R.drawable.home_clock)
+                group(R.string.home_layout, R.drawable.grid)
+                select(R.string.home_startup, "startup", tabs.map { getString(it) }, look.startup,
+                    help = R.string.home_start_hint)
+                toggle(R.string.motion, R.drawable.tune, "motion")
+                if (shelf.hidden.isNotEmpty()) {
+                    val current = actions.size
+                    action(R.string.hidden, R.drawable.home_hide, shelf.hidden.size.toString()) {
+                        val hidden = shelf.hidden.map { id ->
+                            SheetRow(apps[id]?.title ?: id, icon = R.drawable.grid) {
+                                shelf = shelf.copy(hidden = shelf.hidden - id)
+                                save()
+                                render(0)
+                                resume(current)
+                            }
+                        }
+                        sheet(getString(R.string.hidden), R.string.hidden_help, hidden) { resume(current) }
+                    }
+                }
+                action(R.string.home, R.drawable.home_place) { homePicker() }
+                action(R.string.system, R.drawable.settings) { open(Intent(Settings.ACTION_SETTINGS)) }
+                val licenseIndex = actions.size
+                action(R.string.home_licenses, R.drawable.input) { licenses { resume(licenseIndex) } }
+                R.string.home_direct
+            }
         }
-        choose(getString(R.string.tune), actions.map { it.first }) { actions[it].second() }
+        sheet(getString(section), help, actions, position, parent)
     }
 
     private fun wallpaper(value: Bitmap?) {
         photo = value
-        root.background = Landscape(palette, value)
+        root.background = backdrop()
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
@@ -538,7 +776,10 @@ class MainActivity : Activity() {
             val image = runCatching { wall.import(uri) }.getOrNull()
             runOnUiThread {
                 if (!isDestroyed) {
-                    if (image != null) wallpaper(image) else notify(R.string.image_error)
+                    if (image != null) {
+                        storage.edit().putBoolean("usePhoto", true).apply()
+                        wallpaper(image)
+                    } else notify(R.string.image_error)
                 }
             }
         }

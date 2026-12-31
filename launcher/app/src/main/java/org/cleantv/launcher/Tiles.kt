@@ -22,7 +22,7 @@ internal class Tiles(
     private val palette: Palette,
     private val art: ArtCache,
     private val worker: Executor,
-    private val tileHeight: Int,
+    private val settings: HomeSettings,
     private val motion: Boolean
 ) : BaseAdapter() {
     var entries: List<Entry> = emptyList()
@@ -33,6 +33,7 @@ internal class Tiles(
     override fun getItem(position: Int) = entries[position]
     override fun getItemId(position: Int) = position.toLong()
 
+    private val tileHeight = settings.tileHeight
     private fun px(v: Int) = host.px(v)
 
     private inner class Tile : LinearLayout(host) {
@@ -51,9 +52,13 @@ internal class Tiles(
             isFocusable = false
             isClickable = false
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
-            setPadding(px(5), px(6), px(5), px(4))
+            setPadding(px(settings.gutter), px(6), px(settings.gutter), px(4))
             frame.setPadding(px(5), px(5), px(5), px(5))
-            card.background = shape(palette.surface, px(10))
+            card.background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(
+                mix(palette.surface, palette.accent, .085f), palette.surface)).apply {
+                cornerRadius = px(settings.radius).toFloat()
+                setStroke(px(1), mix(palette.surface, palette.text, .085f))
+            }
             card.clipToOutline = true
             card.addView(artView, FrameLayout.LayoutParams(-1, -1))
             favourite.setImageResource(R.drawable.star)
@@ -69,7 +74,8 @@ internal class Tiles(
             caption.gravity = Gravity.CENTER
             caption.setSingleLine()
             caption.ellipsize = TextUtils.TruncateAt.END
-            caption.setTextSize(TypedValue.COMPLEX_UNIT_PX, px(14).toFloat())
+            caption.setTextSize(TypedValue.COMPLEX_UNIT_PX, px(if (settings.labels == 1) 15 else 14).toFloat())
+            if (settings.labels == 1) caption.typeface = android.graphics.Typeface.DEFAULT_BOLD
             caption.setPadding(px(3), 0, px(3), 0)
             caption.includeFontPadding = false
             addView(caption, LayoutParams(-1, px(23)))
@@ -79,7 +85,13 @@ internal class Tiles(
             if (active == highlight && !force) return
             highlight = active
             val colour = if (moving != null) palette.text else palette.accent
-            frame.background = if (active) shape(Color.TRANSPARENT, px(15), px(2), colour) else null
+            frame.background = if (active) shape(Color.TRANSPARENT, px(settings.radius + 5), px(2), colour) else null
+            caption.visibility = when {
+                current?.id == null -> VISIBLE
+                settings.labels == 3 -> INVISIBLE
+                settings.labels == 2 && !active -> INVISIBLE
+                else -> VISIBLE
+            }
             caption.setTextColor(if (active) colour else palette.quiet)
             val scale = if (active) 1.035f else 1f
             frame.animate().cancel()
