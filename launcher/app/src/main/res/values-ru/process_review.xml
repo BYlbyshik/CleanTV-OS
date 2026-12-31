@@ -1,0 +1,14 @@
+<resources>
+    <string name="scan_title">Анализ процессов</string>
+    <string name="scan_about">RSS включает общую память. Это не прогноз экономии. Нажмите + для выбора приложения. Изменение списка отключает автоочистку.</string>
+    <string name="scan_xiaomi">MiTV-MSSP3  ·  Системные компоненты с ⓘ доступны только для просмотра в Android.</string>
+    <string name="scan_unknown">Android не предоставил полный список процессов и RSS. Нагрузка неизвестна.</string>
+    <string name="scan_empty">Не найдено доступных приложений для разбора.</string>
+    <string name="scan_reporting">Отчёты и статистика. Ограничения могут повлиять на отправку отчётов об ошибках.</string>
+    <string name="scan_suggestions">Каналы и рекомендации. Ограничения могут скрыть подборки в штатном меню.</string>
+    <string name="scan_content">Мультимедиа. Проверьте название и решите, пользуетесь ли вы этим приложением. Ограничения могут прервать воспроизведение.</string>
+    <string name="scan_manual">CatTV не останавливает системные компоненты. В настройках Android можно проверить разрешения и вернуть прежние значения.</string>
+    <string name="scan_rss">%1$.1f МиБ</string>
+    <string name="scan_refresh">Обновить список</string>
+    <string name="scan_low">Автоочистка только при нехватке ОЗУ</string>
+</resources>

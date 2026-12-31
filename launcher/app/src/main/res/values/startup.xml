@@ -1,0 +1,29 @@
+<resources>
+    <string name="home_undo_preview">Restore %1$s as the Home app from the local backup and verify the result in Android?</string>
+    <string name="exit_cattv">Exit CatTV</string>
+    <string name="home_current">Home opens %1$s</string>
+    <string name="home_pin">Pin CatTV via ADB</string>
+    <string name="home_restore">Restore previous Home</string>
+    <string name="home_try_adb">If the system picker is unavailable, check local ADB and pin CatTV using ADB.</string>
+    <string name="home_preview">Set Home to %1$s using local ADB and verify the result. CatTV saves the previous Home first. Factory apps stay enabled.</string>
+    <string name="home_boot_off">Restoring the previous Home also turns off the optional CatTV boot launch.</string>
+    <string name="home_check_boot">Home restored. Turn off the CatTV boot option manually.</string>
+    <string name="home_pinned">Android selected CatTV. Open an app and press Home.</string>
+    <string name="home_restored">Previous Home restored. Check the Home button.</string>
+    <string name="home_conflict">Home has changed. Choose a launcher in Android settings.</string>
+    <string name="home_unsupported">Could not verify the previous Home. Use the Android Home picker.</string>
+    <string name="home_no_verify">Change unconfirmed. Check Home and Android settings.</string>
+    <string name="home_xiaomi_hint">If PatchWall opens, check its default launcher setting. Xiaomi TV+ is a separate app. Waking from sleep may restore the last screen.</string>
+    <string name="home_xiaomi">Xiaomi TV settings</string>
+    <string name="boot_title">Launch after TV startup</string>
+    <string name="boot_blocked">Blocked</string>
+    <string name="boot_grant_settings">Overlay access</string>
+    <string name="boot_grant">For optional startup from the background Android requires Display over other apps. This is a powerful permission. CatTV does not draw overlays. To continue, grant access to CatTV and return to confirm. The Home button works without this permission.</string>
+    <string name="boot_needs">Access missing. If Display over other apps is unavailable, use the Home picker instead.</string>
+    <string name="boot_confirm">Five seconds after Android reports boot completion, CatTV will request to open once. This can switch away from another app or input. Firmware can block it. Waking from sleep is unaffected.</string>
+    <string name="boot_disable_hint">Turn off this extra launch? Your Home selection stays the same. You can revoke overlay access separately in Android settings.</string>
+    <string name="boot_enable">Enable</string>
+    <string name="boot_disable">Disable</string>
+    <string name="boot_enabled">Enabled. Test after a full restart of the TV.</string>
+    <string name="boot_disabled">Extra launch off. Revoke overlay access if no longer needed.</string>
+</resources>

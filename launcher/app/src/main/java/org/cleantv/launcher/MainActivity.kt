@@ -1,9 +1,8 @@
-@file:Suppress("DEPRECATION")
+@file:Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
 
 package org.cleantv.launcher
 
 import android.app.Activity
-import android.app.role.RoleManager
 import android.content.*
 import android.content.res.ColorStateList
 import android.text.TextUtils
@@ -79,12 +78,17 @@ class MainActivity : Activity() {
     override fun onCreate(state: Bundle?) {
         if (HomeSettings(storage::getInt).mode in listOf(0, 2)) setTheme(R.style.Night)
         super.onCreate(state)
+        TvDiagnostics.event(this, "launcher_start")
         look = HomeSettings(storage::getInt)
         page = state?.getInt("page", look.startup)?.coerceIn(0, 2) ?: look.startup
         inviteVisible = showInvite(storage.getInt("invitation", -1), release,
             state?.takeIf { it.containsKey("inviteVisible") }?.getBoolean("inviteVisible"))
         immersive()
         layout()
+        if (Build.VERSION.SDK_INT >= 33) {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(
+                android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, ::backToHome)
+        }
         refresh()
         worker.execute {
             val stored = runCatching { wall.load() }.getOrNull() ?: return@execute
@@ -108,6 +112,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         resumed = true
+        TvDiagnostics.event(this, "return_to_home")
         homeFocused = hasWindowFocus()
         network()
         AutoCare.onHome(this)
@@ -123,6 +128,9 @@ class MainActivity : Activity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.hasCategory(Intent.CATEGORY_HOME)) TvDiagnostics.event(this, "home_intent")
+        consumed = -1
         controlToken++
         dialog?.dismiss()
         cancelMove()
@@ -194,7 +202,7 @@ class MainActivity : Activity() {
             runOnUiThread {
                 if (isDestroyed) return@runOnUiThread
                 sources = available
-                if (page == 2) render(if (invitation?.hasFocus() == true) null else grid.selectedItemPosition.coerceAtLeast(0))
+                if (page == 2) render(if (grid.hasFocus()) grid.selectedItemPosition.coerceAtLeast(0) else null)
             }
         }
     }
@@ -545,9 +553,40 @@ class MainActivity : Activity() {
         moving = null
     }
 
+    // Both TV remote BACK and system Back stay inside the launcher, even when
+    // Android started us from a normal app tile instead of the HOME activity.
+    override fun onBackPressed() = backToHome()
+
+    private fun backToHome() {
+        controlToken++
+        val chosen = moving
+        when {
+            chosen != null -> {
+                cancelMove()
+                render(shelf.visible(page == 0).indexOf(chosen))
+            }
+            invitation?.hasFocus() == true -> {
+                if (tiles.count > 0) grid.requestFocus() else top[page].requestFocus()
+            }
+            page != look.startup -> {
+                page = look.startup
+                render(0)
+                if (page == 2) refreshSources()
+            }
+            else -> {
+                if (!grid.hasFocus()) TvDiagnostics.event(this, "back_on_home")
+                top[page].requestFocus()
+            }
+        }
+    }
+
     private var consumed = -1
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val key = event.keyCode
+        if (key == KeyEvent.KEYCODE_BACK) {
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) backToHome()
+            return true
+        }
         if (event.action == KeyEvent.ACTION_UP && key == consumed) {
             consumed = -1
             return true
@@ -566,7 +605,6 @@ class MainActivity : Activity() {
                     moving = null
                     0
                 }
-                KeyEvent.KEYCODE_BACK -> { cancelMove(); 0 }
                 else -> return super.dispatchKeyEvent(event)
             }
             if (delta != 0) shelf = shelf.move(page == 0, chosen, delta)
@@ -577,13 +615,8 @@ class MainActivity : Activity() {
             if (grid.isFocused && page != 2 && tiles.entries.getOrNull(grid.selectedItemPosition)?.id != null)
                 menu(grid.selectedItemPosition)
             else personalise()
-        } else if (invitation?.hasFocus() == true && (key == KeyEvent.KEYCODE_DPAD_UP || key == KeyEvent.KEYCODE_BACK)) {
+        } else if (invitation?.hasFocus() == true && key == KeyEvent.KEYCODE_DPAD_UP) {
             if (tiles.count > 0) grid.requestFocus() else top[page].requestFocus()
-        } else if (key == KeyEvent.KEYCODE_BACK && (page != 0 || grid.isFocused)) {
-            if (page != 0) {
-                page = 0
-                render(0)
-            } else top[page].requestFocus()
         } else if (key == KeyEvent.KEYCODE_DPAD_UP && grid.isFocused && grid.selectedItemPosition < columns) {
             top[page].requestFocus()
         } else if (key == KeyEvent.KEYCODE_DPAD_DOWN && !grid.isFocused && invitation?.hasFocus() != true && tiles.count > 0) {
@@ -663,18 +696,6 @@ class MainActivity : Activity() {
                 scroll.requestFocus()
             }
         }
-    }
-
-    private fun homePicker() {
-        if (Build.VERSION.SDK_INT >= 29) {
-            val manager = getSystemService(RoleManager::class.java)
-            if (manager != null && manager.isRoleAvailable(RoleManager.ROLE_HOME) &&
-                !manager.isRoleHeld(RoleManager.ROLE_HOME)) {
-                open(manager.createRequestRoleIntent(RoleManager.ROLE_HOME), REQUEST_HOME)
-                return
-            }
-        }
-        open(Intent(Settings.ACTION_HOME_SETTINGS))
     }
 
     private fun personalise(section: Int = R.string.tune, position: Int = 0, parent: (() -> Unit)? = null) {
@@ -812,7 +833,10 @@ class MainActivity : Activity() {
                         sheet(getString(R.string.hidden), R.string.hidden_help, hidden) { resume(current) }
                     }
                 }
-                action(R.string.home, R.drawable.home_place) { homePicker() }
+                action(R.string.home, R.drawable.home_place) { openSetup() }
+                if (!resolvedHome().ours) {
+                    action(R.string.exit_cattv, R.drawable.home_chevron) { finish() }
+                }
                 val licenseIndex = actions.size
                 action(R.string.home_licenses, R.drawable.input) { licenses { resume(licenseIndex) } }
                 R.string.home_direct
@@ -857,6 +881,5 @@ class MainActivity : Activity() {
 
     companion object {
         const val PICK_PICTURE = 1
-        const val REQUEST_HOME = 2
     }
 }

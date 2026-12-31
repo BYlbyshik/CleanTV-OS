@@ -29,6 +29,10 @@ internal class SetupStore(context: Context) {
         get() = prefs.getInt("interval", 30).coerceIn(10, 60)
         set(value) { prefs.edit().putInt("interval", value).apply() }
 
+    var lowOnly: Boolean
+        get() = prefs.getBoolean("lowOnly", false)
+        set(value) { prefs.edit().putBoolean("lowOnly", value).apply() }
+
     val backup: SelfTune.Plan? get() {
         if (!prefs.getBoolean("backup", false)) return null
         fun read(prefix: String) = SelfTune.keys.mapNotNull { key ->
@@ -94,13 +98,21 @@ internal object AutoCare {
             if (now - last in 0 until store.interval * 60_000L || !pending.compareAndSet(false, true)) return@postDelayed
             worker.execute {
                 try {
+                    if (store.lowOnly) {
+                        val memory = android.app.ActivityManager.MemoryInfo()
+                        context.getSystemService(android.app.ActivityManager::class.java)?.getMemoryInfo(memory)
+                        if (!memory.lowMemory) {
+                            TvDiagnostics.event(context, "care_low_skip")
+                            return@execute
+                        }
+                    }
                     val chosen = store.selected.intersect(context.candidates().keys)
                     if (chosen.isEmpty() || !store.auto || !activity.homeFocused) return@execute
                     var cancelled = false
                     var disconnected = false
                     val report = LocalAdb.session(store.port, auto = true) { shell ->
                         CarePolicy.run(chosen) { cmd ->
-                            if (cancelled || !activity.homeFocused || !store.auto ||
+                            if (cancelled || !activity.homeFocused || !store.auto || PrivacyShield.state.active ||
                                 (cmd.startsWith("am kill ") && cmd.substringAfterLast(' ') !in store.selected)) {
                                 cancelled = true
                                 throw IOException("No longer active")
@@ -117,9 +129,12 @@ internal object AutoCare {
                     if (cancelled || !store.auto) return@execute
                     if (disconnected) throw IOException("Disconnected")
                     store.record(report)
+                    TvDiagnostics.event(context, "care_auto")
                 } catch (_: Exception) {
+                    TvDiagnostics.event(context, "care_paused")
                     store.prefs.edit().putBoolean("auto", false).putBoolean("paused", true).apply()
                 } catch (_: LinkageError) {
+                    TvDiagnostics.event(context, "care_paused")
                     store.prefs.edit().putBoolean("auto", false).putBoolean("paused", true).apply()
                 } finally {
                     pending.set(false)

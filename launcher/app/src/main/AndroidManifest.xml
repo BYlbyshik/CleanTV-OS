@@ -7,11 +7,16 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SYSTEM_EXEMPTED" />
+    <!-- Optional one-shot boot launch. No overlay windows are created. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- A transitive AAR has a legacy target SDK. Remove merger-implied permissions. -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE" tools:node="remove" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove" />
     <queries>
+        <package android:name="com.mitv.tvhome.atv" />
+        <package android:name="com.mitv.tvhome.mitvplus" />
         <package android:name="com.android.tv.settings" />
         <intent><action android:name="android.settings.SETTINGS" /></intent>
         <intent><action android:name="android.settings.SOUND_SETTINGS" /></intent>
@@ -71,6 +76,18 @@
             </intent-filter>
             <meta-data android:name="android.net.VpnService.SUPPORTS_ALWAYS_ON" android:value="true" />
         </service>
+        <receiver
+            android:name=".BootHome"
+            android:enabled="false"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+        <activity
+            android:name=".DiagnosticsActivity"
+            android:exported="false"
+            android:screenOrientation="landscape" />
         <activity
             android:name=".PrivacyActivity"
             android:exported="false"

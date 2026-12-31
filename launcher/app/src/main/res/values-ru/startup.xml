@@ -1,0 +1,29 @@
+<resources>
+    <string name="home_undo_preview">Вернуть на кнопку «Домой» сохранённый экран %1$s и проверить выбор Android?</string>
+    <string name="exit_cattv">Выйти из CatTV</string>
+    <string name="home_current">Домой открывает %1$s</string>
+    <string name="home_pin">Закрепить CatTV через ADB</string>
+    <string name="home_restore">Вернуть прежний экран</string>
+    <string name="home_try_adb">Если системный выбор недоступен, проверьте локальный ADB и закрепите CatTV через него.</string>
+    <string name="home_preview">Назначить на кнопку «Домой» — %1$s. Локальный ADB проверит выбор Android. Перед сменой CatTV сохранит прежний экран. Заводские приложения останутся включёнными.</string>
+    <string name="home_boot_off">При возврате прежнего экрана дополнительный запуск CatTV будет отключён.</string>
+    <string name="home_check_boot">Экран восстановлен. Отключите запуск CatTV после включения ТВ вручную.</string>
+    <string name="home_pinned">Android выбрал CatTV. Откройте приложение и нажмите «Домой».</string>
+    <string name="home_restored">Прежний домашний экран восстановлен. Проверьте кнопку «Домой».</string>
+    <string name="home_conflict">Домашний экран изменился. Выберите его через настройки Android.</string>
+    <string name="home_unsupported">Не удалось проверить прежний экран. Выберите домашний экран через меню Android.</string>
+    <string name="home_no_verify">Смена экрана не подтверждена. Проверьте «Домой» и системные настройки.</string>
+    <string name="home_xiaomi_hint">Если открывается PatchWall, проверьте его запуск по умолчанию в настройках ТВ. Xiaomi TV+ — отдельное приложение. Сон может вернуть последнее окно.</string>
+    <string name="home_xiaomi">Настройки телевизора Xiaomi</string>
+    <string name="boot_title">Запуск после включения ТВ</string>
+    <string name="boot_blocked">Нет доступа</string>
+    <string name="boot_grant_settings">Доступ поверх окон</string>
+    <string name="boot_grant">Для дополнительного запуска из фона Android требует особый доступ «Поверх других приложений». Это широкое разрешение. CatTV не рисует поверх окон. Если хотите использовать этот режим, выберите CatTV, разрешите доступ и вернитесь для подтверждения. Для кнопки «Домой» разрешение не нужно.</string>
+    <string name="boot_needs">Нет доступа. Если в особых разрешениях нет пункта «Поверх других приложений», используйте выбор домашнего экрана.</string>
+    <string name="boot_confirm">Через 5 секунд после сигнала о загрузке CatTV один раз запросит открытие своего экрана. Это может сменить приложение или вход. Прошивка может запретить запуск. Выход из сна не меняется.</string>
+    <string name="boot_disable_hint">Отключить дополнительный запуск? Системный выбор «Домой» не изменится. Особый доступ можно отозвать отдельно в настройках Android.</string>
+    <string name="boot_enable">Включить</string>
+    <string name="boot_disable">Отключить</string>
+    <string name="boot_enabled">Включено. Проверьте после полной перезагрузки телевизора.</string>
+    <string name="boot_disabled">Дополнительный запуск выключен. При необходимости отзовите доступ поверх окон.</string>
+</resources>

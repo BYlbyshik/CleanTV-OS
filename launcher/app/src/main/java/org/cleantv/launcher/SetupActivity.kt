@@ -5,7 +5,7 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.app.role.RoleManager
 import android.content.Intent
-import android.content.pm.PackageManager
+import android.net.Uri
 import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
@@ -32,8 +32,11 @@ class SetupActivity : Activity() {
         Palette(style.mode, style.swatch)
     }
     private val titles = listOf(R.string.as_home, R.string.as_tuning, R.string.as_care)
+    private var checkingHome = false
+    private var checkingGrant = false
     private var page = 0
     private var picking = false
+    private var review: ProcessReview.Snapshot? = null
     private var busy = false
     @Volatile private var focused = false
     private var alert: AlertDialog? = null
@@ -57,7 +60,20 @@ class SetupActivity : Activity() {
     override fun onResume() {
         super.onResume()
         focused = hasWindowFocus()
-        if (!::aside.isInitialized || (!busy && !picking && alert == null)) render()
+        if (!::aside.isInitialized || (!busy && !picking && alert == null)) {
+            render()
+            if (checkingHome) {
+                checkingHome = false
+                val ours = resolvedHome().ours
+                TvDiagnostics.event(this, if (ours) "home_assigned" else "home_other")
+                if (!ours) aside.append("\n\n" + str(R.string.home_try_adb))
+            }
+            if (checkingGrant) {
+                checkingGrant = false
+                if (!BootHome.permissionNeeded(this)) confirmBoot()
+                else aside.text = str(R.string.boot_needs)
+            }
+        }
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -81,7 +97,8 @@ class SetupActivity : Activity() {
     }
 
     override fun onBackPressed() {
-        if (picking) {
+        if (picking || review != null) {
+            review = null
             picking = false
             render()
         } else super.onBackPressed()
@@ -157,12 +174,17 @@ class SetupActivity : Activity() {
             val item = row(str(title), if (i == page) "●" else "", i == page) {
                 page = i
                 picking = false
+                review = null
                 render()
             }
             menu.addView(item, LinearLayout.LayoutParams(-1, px(46)).apply { bottomMargin = px(7) })
             item
         }
         current = tabs[page]
+        val diagnostics = row(str(R.string.diag_title), "›", false) {
+            open(Intent(this, DiagnosticsActivity::class.java))
+        }
+        menu.addView(diagnostics, LinearLayout.LayoutParams(-1, px(46)))
         menu.addView(Space(this), LinearLayout.LayoutParams(-1, 0, 1f))
         aside = label(message ?: status(), 14, palette.text).apply {
             setPadding(px(14), px(12), px(14), px(12))
@@ -170,7 +192,11 @@ class SetupActivity : Activity() {
         }
         menu.addView(aside, -1, -2)
         val right = column()
-        right.addView(label(str(if (picking) R.string.as_limit else titles[page]), 23, strong = true)
+        right.addView(label(str(when {
+            picking -> R.string.as_limit
+            review != null -> R.string.scan_title
+            else -> titles[page]
+        }), 23, strong = true)
             .apply { setPadding(0, px(6), 0, px(16)) })
         body = column()
         val scroll = ScrollView(this).apply {
@@ -184,7 +210,7 @@ class SetupActivity : Activity() {
         when (page) {
             0 -> startup()
             1 -> animations()
-            else -> if (picking) choose() else backgroundApps()
+            else -> if (picking) choose() else review?.let { processRows(it) } ?: backgroundApps()
         }
         tabs.forEachIndexed { index, tab ->
             tab.setOnKeyListener { _, key, event ->
@@ -193,6 +219,7 @@ class SetupActivity : Activity() {
                     if (event.action == KeyEvent.ACTION_DOWN && !busy) {
                         page = index
                         picking = false
+                        review = null
                         render()
                     }
                     true
@@ -212,10 +239,13 @@ class SetupActivity : Activity() {
             store.prefs.getBoolean("paused", false) -> R.string.as_paused
             else -> R.string.as_care_off
         })
-        val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-        val ours = packageManager.resolveActivity(home, PackageManager.MATCH_DEFAULT_ONLY)
-            ?.activityInfo?.packageName == packageName
-        return str(if (ours) R.string.as_ready else R.string.as_unassigned) + "\n\n" + str(R.string.as_address)
+        val home = resolvedHome()
+        val title = when {
+            home.ours -> str(R.string.as_ready)
+            home.label != null -> getString(R.string.home_current, home.label)
+            else -> str(R.string.as_unassigned)
+        }
+        return Build.MODEL.take(32) + "  ·  Android " + Build.VERSION.RELEASE + "\n\n" + title
     }
 
     private fun open(intent: Intent) {
@@ -227,28 +257,59 @@ class SetupActivity : Activity() {
     }
 
     private fun requestHome() {
-        if (Build.VERSION.SDK_INT >= 29) {
-            val roles = getSystemService(RoleManager::class.java)
-            if (roles != null && roles.isRoleAvailable(RoleManager.ROLE_HOME) &&
-                !roles.isRoleHeld(RoleManager.ROLE_HOME)) {
-                try {
-                    // The permission controller needs a calling activity to identify the applicant.
+        checkingHome = true
+        TvDiagnostics.event(this, "role_picker")
+        try {
+            if (Build.VERSION.SDK_INT >= 29) {
+                val roles = getSystemService(RoleManager::class.java)
+                if (roles != null && roles.isRoleAvailable(RoleManager.ROLE_HOME) &&
+                    !roles.isRoleHeld(RoleManager.ROLE_HOME)) {
                     startActivityForResult(roles.createRequestRoleIntent(RoleManager.ROLE_HOME), 1)
                     return
-                } catch (_: RuntimeException) {
-                    // Some TV builds expose the role but omit its request activity.
                 }
             }
+        } catch (_: RuntimeException) {
+            // Some TVs advertise the role but omit the prompt.
         }
-        open(Intent(Settings.ACTION_HOME_SETTINGS))
+        try {
+            startActivity(Intent(Settings.ACTION_HOME_SETTINGS))
+        } catch (_: RuntimeException) {
+            checkingHome = false
+            aside.text = str(R.string.home_try_adb)
+        }
     }
 
     private fun startup() {
         note(str(R.string.as_startup))
         action(str(R.string.as_assign)) { requestHome() }
+        val backup = store.prefs.getString("previousHome", null)
+        if (!resolvedHome().ours) action(str(R.string.home_pin)) { changeHome(false) }
+        if (backup != null) action(str(R.string.home_restore)) { changeHome(true) }
+        val boot = BootHome.enabled(this)
+        val needed = BootHome.permissionNeeded(this)
+        action(str(R.string.boot_title), str(when {
+            boot && needed -> R.string.boot_blocked
+            boot -> R.string.yes
+            else -> R.string.no
+        }), boot && !needed) { confirmBoot() }
+        if (Build.VERSION.SDK_INT >= 29 && !needed) {
+            action(str(R.string.boot_grant_settings)) { overlaySettings(false) }
+        }
+        if (Build.MODEL.startsWith("MiTV", true) || Build.MANUFACTURER.equals("Xiaomi", true) ||
+            Build.BRAND.equals("Xiaomi", true)) {
+            note(str(R.string.home_xiaomi_hint))
+            action(str(R.string.home_xiaomi)) { open(Intent(Settings.ACTION_SETTINGS)) }
+            for (id in listOf("com.mitv.tvhome.mitvplus", "com.mitv.tvhome.atv")) {
+                val app = runCatching { packageManager.getApplicationInfo(id, 0) }.getOrNull() ?: continue
+                action(app.loadLabel(packageManager).toString(), str(R.string.app_info)) {
+                    openAppInfo(id)
+                }
+            }
+        }
+        val connectIndex = actions.size
         note(str(R.string.as_about))
         action(str(R.string.as_connect), "127.0.0.1:" + store.port) {
-            task({ LocalAdb.session(store.port) { true } }) { render(str(R.string.as_ok), 1) }
+            task({ LocalAdb.session(store.port) { true } }) { render(str(R.string.as_ok), connectIndex) }
         }
         action(str(R.string.as_dev)) { open(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)) }
         action(str(R.string.as_port), store.port.toString()) { prompt(false) }
@@ -256,6 +317,88 @@ class SetupActivity : Activity() {
             action(str(R.string.as_pair)) { prompt(true) }
         }
         note(str(R.string.as_hide))
+    }
+
+    private fun openAppInfo(id: String) {
+        open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", id, null)))
+    }
+
+    private fun overlaySettings(check: Boolean) {
+        checkingGrant = check
+        val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
+        if (Build.VERSION.SDK_INT < 30) intent.data = Uri.parse("package:$packageName")
+        try {
+            startActivity(intent)
+        } catch (_: RuntimeException) {
+            checkingGrant = false
+            aside.text = str(R.string.boot_needs)
+        }
+    }
+
+    private fun confirmBoot() {
+        val enabled = BootHome.enabled(this)
+        val needGrant = !enabled && BootHome.permissionNeeded(this)
+        show(AlertDialog.Builder(this).setTitle(R.string.boot_title)
+            .setMessage(when {
+                enabled -> R.string.boot_disable_hint
+                needGrant -> R.string.boot_grant
+                else -> R.string.boot_confirm
+            })
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(when {
+                enabled -> R.string.boot_disable
+                needGrant -> R.string.boot_grant_settings
+                else -> R.string.boot_enable
+            }) { _, _ ->
+                if (needGrant) overlaySettings(true)
+                else try {
+                    BootHome.setEnabled(this, !enabled)
+                    render(if (enabled) str(R.string.boot_disabled) else str(R.string.boot_enabled))
+                } catch (_: RuntimeException) {
+                    render(str(R.string.as_unavailable))
+                }
+            })
+    }
+
+    private fun changeHome(restore: Boolean) {
+        val backup = store.prefs.getString("previousHome", null)
+        val target = if (restore) backup?.substringBefore('/') ?: return else "CatTV"
+        show(AlertDialog.Builder(this).setTitle(if (restore) R.string.home_restore else R.string.home_pin)
+            .setMessage(getString(if (restore) R.string.home_undo_preview else R.string.home_preview, target) +
+                if (restore && BootHome.enabled(this)) "\n\n" + str(R.string.home_boot_off) else "")
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(if (restore) R.string.as_undo else R.string.as_apply) { _, _ ->
+                task({
+                    LocalAdb.session(store.port) { shell ->
+                        HomeAdb.change(restore, backup, { previous ->
+                            if (!store.prefs.edit().putString("previousHome", previous).commit())
+                                throw IOException("HOME backup failed")
+                        }) { cmd ->
+                            if (HomeAdb.allowsWrite(cmd) && !focused) throw IOException("Left setup")
+                            shell(cmd)
+                        }
+                    }
+                }) { result ->
+                    val actual = resolvedHome()
+                    val expected = if (restore) actual.component == backup else actual.ours
+                    val verified = expected && result in setOf(HomeAdb.Result.APPLIED, HomeAdb.Result.RESTORED, HomeAdb.Result.ALREADY)
+                    val bootOff = !verified || !restore || !BootHome.enabled(this) ||
+                        runCatching { BootHome.setEnabled(this, false) }.isSuccess
+                    TvDiagnostics.event(this, when {
+                        !verified -> "adb_home_failed"
+                        restore -> "adb_home_restored"
+                        else -> "adb_home_applied"
+                    })
+                    render(str(when {
+                        !bootOff -> R.string.home_check_boot
+                        verified && restore -> R.string.home_restored
+                        verified -> R.string.home_pinned
+                        result == HomeAdb.Result.CONFLICT -> R.string.home_conflict
+                        result == HomeAdb.Result.UNSUPPORTED -> R.string.home_unsupported
+                        else -> R.string.home_no_verify
+                    }))
+                }
+            })
     }
 
     private fun show(builder: AlertDialog.Builder) {
@@ -357,16 +500,66 @@ class SetupActivity : Activity() {
     }
 
     private fun counts(a: Int, b: Int, c: Int) = getString(R.string.as_summary, a, b, c)
+
+    private fun scan() {
+        task({
+            val matched = ProcessReview.matches(Build.MODEL, Build.VERSION.SDK_INT, Build.ID, Build.DISPLAY)
+            val users = candidates().keys
+            LocalAdb.session(store.port) { shell -> ProcessReview.scan(users, matched, shell) }
+        }) {
+            TvDiagnostics.event(this, "care_scan")
+            review = it
+            render()
+        }
+    }
+
+    private fun processRows(snapshot: ProcessReview.Snapshot) {
+        val apps = candidates()
+        note(str(if (snapshot.measured) R.string.scan_about else R.string.scan_unknown))
+        if (snapshot.matched) note(str(R.string.scan_xiaomi), true)
+        action(str(R.string.scan_refresh)) { scan() }
+        if (snapshot.rows.isEmpty()) note(str(R.string.scan_empty))
+        for (item in snapshot.rows) {
+            val user = item.kind == ProcessReview.Kind.USER
+            val selected = item.id in store.selected && user
+            val memory = item.kib?.let { getString(R.string.scan_rss, it / 1024.0) } ?: "—"
+            val index = actions.size
+            val name = if (user) apps[item.id]?.title ?: item.id else item.id
+            action(name, (if (selected) "✓  " else if (user) "+  " else "ⓘ  ") + memory, selected) {
+                if (!user) {
+                    val risk = when (item.kind) {
+                        ProcessReview.Kind.REPORTING -> R.string.scan_reporting
+                        ProcessReview.Kind.SUGGESTIONS -> R.string.scan_suggestions
+                        else -> R.string.scan_content
+                    }
+                    show(AlertDialog.Builder(this).setTitle(item.id)
+                        .setMessage(str(risk) + "\n\n" + str(R.string.scan_manual))
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .setPositiveButton(R.string.app_info) { _, _ -> openAppInfo(item.id) })
+                } else if (item.id !in apps) {
+                    aside.text = str(R.string.scan_refresh)
+                } else if (!selected && store.selected.size >= 8) {
+                    aside.text = str(R.string.as_limit)
+                } else {
+                    store.selected = if (selected) store.selected - item.id else store.selected + item.id
+                    render(focus = index)
+                }
+            }
+        }
+        action(str(R.string.as_done_btn)) { review = null; render() }
+    }
+
     private fun backgroundApps() {
         val chosen = store.selected
         if (PrivacyShield.state.active) note(str(R.string.shield_care), true)
+        action(str(R.string.scan_title), "ADB  ›") { scan() }
         note(str(R.string.as_care_note))
         action(str(R.string.as_pick), chosen.size.toString() + " / 8") { picking = true; render() }
         if (chosen.isNotEmpty()) {
             action(str(if (store.auto) R.string.as_disable else R.string.as_enable), if (store.auto) "✓" else "›") {
                 if (store.auto) {
                     store.auto = false
-                    render(focus = 1)
+                    render(focus = 2)
                 } else {
                     show(AlertDialog.Builder(this).setTitle(R.string.as_enable).setMessage(R.string.as_care_confirm)
                         .setNegativeButton(android.R.string.cancel, null)
@@ -374,14 +567,18 @@ class SetupActivity : Activity() {
                             task({ LocalAdb.session(store.port) { true } }) {
                                 store.auto = true
                                 store.prefs.edit().remove("paused").apply()
-                                render(focus = 1)
+                                render(focus = 2)
                             }
                         })
                 }
             }
+            action(str(R.string.scan_low), str(if (store.lowOnly) R.string.yes else R.string.no), store.lowOnly) {
+                store.lowOnly = !store.lowOnly
+                render(focus = 3)
+            }
             action(str(R.string.as_minutes), getString(R.string.as_mins, store.interval)) {
                 store.interval = when (store.interval) { 10 -> 30; 30 -> 60; else -> 10 }
-                render(focus = 2)
+                render(focus = 4)
             }
             action(str(R.string.as_manual)) {
                 val eligible = chosen.intersect(candidates().keys)
@@ -394,7 +591,8 @@ class SetupActivity : Activity() {
                         }.also { store.record(it) }
                     }
                 }) { report ->
-                    render(focus = 3)
+                    TvDiagnostics.event(this, "care_manual")
+                    render(focus = 5)
                     val details = report.released.map { it + "  ·  " + str(R.string.as_released) } +
                         report.stillRunning.map { it + "  ·  " + str(R.string.as_running) } +
                         report.skipped.map { (name, reason) -> "$name  ·  $reason" }
@@ -428,6 +626,7 @@ class SetupActivity : Activity() {
             } catch (e: SelfTune.Failure) {
                 finishTask { render(e.message ?: str(error)) }
             } catch (_: Exception) {
+                TvDiagnostics.event(applicationContext, "adb_error")
                 finishTask { render(str(error)) }
             } catch (_: LinkageError) {
                 finishTask { render(str(error)) }

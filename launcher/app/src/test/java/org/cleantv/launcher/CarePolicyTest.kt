@@ -9,6 +9,19 @@ class CarePolicyTest {
     private val launcher = "org.cleantv.launcher"
     private val ps = "ps -A -o PID,NAME"
     private val kill = "am kill --user 0 $app"
+    private val features = "pm list features"
+    private val tvFeatures = """
+        feature:reqGlEsVersion=0x30002
+        feature:android.hardware.audio.output
+        feature:android.hardware.type.television
+        feature:android.hardware.vulkan.version=4198400
+        feature:android.software.leanback
+        feature:android.software.live_tv
+        feature:android.software.webview
+        feature:com.vendor.tv.HEVC
+    """.trimIndent()
+    private val managedFeatures = tvFeatures.replace("feature:android.software.leanback",
+        "feature:android.software.device_admin\nfeature:android.software.leanback")
     private val homes = "cmd package query-activities --brief --user 0 -a android.intent.action.MAIN -c android.intent.category.HOME"
 
     /** Reduced Android 15 shell transcripts. An unlisted command always fails the test. */
@@ -17,6 +30,7 @@ class CarePolicyTest {
         val base = "PID NAME\n1 init\n220 $launcher\n444 $app.pro\n"
         val output = mutableMapOf(
             "am get-current-user" to "0",
+            features to managedFeatures,
             "pm list packages -3 --user 0" to "package:$app\npackage:$launcher",
             "pm list packages -s --user 0" to "package:android\npackage:com.android.settings",
             homes to "2 activities found:\n Activity #0:\n  $launcher/.MainActivity\n Activity #1:\n  com.android.settings/.FallbackHome",
@@ -66,6 +80,92 @@ class CarePolicyTest {
             assertTrue(report.stillRunning.isEmpty())
             assertEquals(listOf("am get-current-user", kill, ps), session.commands.takeLast(3))
             assertEquals(1, session.commands.count { it == kill })
+        }
+    }
+
+    @Test fun android11TvWithoutDeviceAdministration() {
+        // Reduced AOSP 11 forms. The device does not advertise an admin service.
+        val session = Session()
+        session.output[features] = tvFeatures.replace("\n", "\r\n")
+        session.output.remove("dumpsys device_policy")
+        session.output["dumpsys package $app"] = """
+            Packages:
+              Package [$app] (4083a20):
+                userId=10148
+                flags=[ HAS_CODE ALLOW_CLEAR_USER_DATA ]
+                pkgFlags=[ HAS_CODE ALLOW_CLEAR_USER_DATA ]
+                User 0: ceDataInode=234 installed=true hidden=false suspended=false distractionFlags=0 stopped=false notLaunched=false enabled=0 instant=false virtual=false
+        """.trimIndent()
+        session.output["dumpsys activity activities"] = """
+            ACTIVITY MANAGER ACTIVITIES (dumpsys activity activities)
+              ResumedActivity: ActivityRecord{a9ce2b u0 $launcher/.MainActivity t84}
+        """.trimIndent()
+        session.output["dumpsys connectivity"] = """
+            Current Networks:
+              network{100} Transports: ETHERNET Capabilities: INTERNET&NOT_VPN
+            Status for known UIDs:
+            Network Requests:
+              NetworkRequest [ TRANSPORT_VPN ]
+        """.trimIndent()
+        session.output[ps] = session.output.getValue(ps).replace("1 init", "1 /init")
+        val report = session.execute(app)
+        assertEquals(listOf(app), report.released)
+        assertFalse("dumpsys device_policy" in session.commands)
+        assertEquals(1, session.commands.count { it == features })
+        assertEquals(1, session.commands.count { it == kill })
+    }
+
+    @Test fun adminFeatureAbsenceRequiresCompleteOrderedTvEvidence() {
+        for (invalid in listOf(
+            "feature:android.software.leanback",
+            tvFeatures.substringBefore("feature:android.software.leanback"),
+            tvFeatures.substringAfter("feature:reqGlEsVersion=0x30002\n"),
+            tvFeatures.replace("android.software.leanback", "android.software.backup"),
+            tvFeatures.replace("android.hardware.", "a."),
+            tvFeatures.replace("vulkan.version=4198400", "vulkan.version=-1"),
+            tvFeatures.replace("android.software.leanback", "android.software.device_admin=0"),
+            tvFeatures.replace("android.software.live_tv", "android.software.leanback"),
+            tvFeatures + "\nfeature:android.software.device_admin",
+            tvFeatures + "\ntruncated response"
+        )) {
+            val session = Session()
+            session.output[features] = invalid
+            assertTrue(invalid, app in session.execute(app).skipped)
+            assertFalse(invalid, kill in session.commands)
+        }
+    }
+
+    @Test fun declaredPolicySupportRequiresAccessibleAdminState() {
+        val key = "dumpsys device_policy"
+        for (listing in listOf(managedFeatures, managedFeatures.replace("device_admin", "device_admin=1"),
+            tvFeatures.replace("feature:android.software.webview", "feature:android.software.managed_users"))) {
+            for (missing in listOf("Can't find service: device_policy", "Current Device Policy Manager state:",
+                "Current Device Policy Manager state:\nEnabled Device Admins (User 01):")) {
+                val session = Session()
+                session.output[features] = listing
+                session.output[key] = missing
+                assertTrue(key, app in session.execute(app).skipped)
+                assertTrue(key in session.commands)
+                assertFalse(kill in session.commands)
+            }
+        }
+    }
+
+    @Test fun tvWithoutDeviceAdminsStillProtectsServicesAndPackageState() {
+        val pkg = "dumpsys package $app"
+        for ((key, text) in listOf(
+            pkg to "\nandroid.app.action.DEVICE_ADMIN_ENABLED",
+            pkg to "\nflags=[ SYSTEM HAS_CODE ]",
+            pkg to "\nflags=[ PERSISTENT ]",
+            "dumpsys activity services" to "\n  ServiceRecord{abc u0 $app/.Player}",
+            "dumpsys media_session" to "\n  package=$app",
+            "dumpsys activity activities" to "\n  topResumedActivity: ActivityRecord{a u0 $app/.Other t7}"
+        )) {
+            val session = Session()
+            session.output[features] = tvFeatures
+            session.output[key] += text
+            assertTrue(key, app in session.execute(app).skipped)
+            assertFalse(kill in session.commands)
         }
     }
 
@@ -185,6 +285,31 @@ class CarePolicyTest {
             assertTrue(app in session.execute(app).skipped)
             assertFalse(kill in session.commands)
         }
+    }
+
+    @Test fun samePidWithADifferentChildProcessCancelsTheRequest() {
+        val session = Session()
+        session.hook = { cmd ->
+            if (cmd == ps && session.commands.count { it == ps } == 2) {
+                session.output[ps] = session.output.getValue(ps).replace(":helper", ":video")
+            }
+        }
+        assertTrue(app in session.execute(app).skipped)
+        assertFalse(kill in session.commands)
+    }
+
+    @Test fun delayedExitIsVerifiedOnceWithoutAnotherKill() {
+        val session = Session()
+        session.after = session.base + "336 $app:helper"
+        session.hook = { cmd ->
+            if (cmd == ps && session.commands.count { it == ps } == 4) {
+                session.output[ps] = session.base
+            }
+        }
+        val report = session.execute(app)
+        assertEquals(listOf(app), report.released)
+        assertEquals(4, session.commands.count { it == ps })
+        assertEquals(1, session.commands.count { it == kill })
     }
 
     @Test fun silentNoOpSurvivingChildOrRestartAreNotConfirmedReleases() {

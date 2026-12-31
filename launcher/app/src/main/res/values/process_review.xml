@@ -1,0 +1,14 @@
+<resources>
+    <string name="scan_title">Process analysis</string>
+    <string name="scan_about">RSS includes shared memory. It does not predict savings. Choose + to select an app. Editing the list turns off auto cleanup.</string>
+    <string name="scan_xiaomi">MiTV-MSSP3  ·  Items marked ⓘ open system app details for manual review only.</string>
+    <string name="scan_unknown">Android did not supply a complete process list with RSS. Memory usage unknown.</string>
+    <string name="scan_empty">No apps available for review.</string>
+    <string name="scan_reporting">Reporting and statistics. Limiting this app can affect crash reporting.</string>
+    <string name="scan_suggestions">Channels and recommendations. Limiting this app may hide suggestions in the stock launcher.</string>
+    <string name="scan_content">Media. Check the app name and whether you use it. Restrictions may interrupt playback.</string>
+    <string name="scan_manual">CatTV leaves system components running. Android app settings let you review permissions and restore previous choices.</string>
+    <string name="scan_rss">%1$.1f MiB</string>
+    <string name="scan_refresh">Refresh list</string>
+    <string name="scan_low">Auto cleanup only when memory is low</string>
+</resources>
