@@ -114,7 +114,7 @@ internal class RemoteSheet(
             body.addView(line, -1, px(height))
         }
         info(label(11, palette.accent, true).apply {
-            text = "CleanTV"
+            setText(R.string.as_brand)
             letterSpacing = .08f
         }, 19)
         info(label(24, palette.text, true).apply { text = title }, 35)
