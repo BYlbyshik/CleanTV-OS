@@ -1,4 +1,28 @@
-# Проверка CleanTV Launcher
+# Проверка CatTV
+
+## Версия 0.3.0
+
+Собраны debug и release. Подписанный APK занимает 6 181 102 байта. Проверены имя CatTV, пакет `org.cleantv.launcher`, версия 3 (0.3.0), API 23–35 (минимальная и целевая версии), четыре ABI и установка обновления с сохранением данных. SHA-256 сертификата выпуска совпадает с предыдущей версией — `c22f578f75cac537cc67733cc07a7931266bf48d6c2f6cd67f5b58226faccff6`. Для VPN добавлены FOREGROUND_SERVICE и FOREGROUND_SERVICE_SYSTEM_EXEMPTED.
+
+Пройдены 49 тестов JVM, включая проверку сохранённых значений оформления, маршрутов вывода, правил изоляции и идентификации приложений. Android Lint завершился без ошибок с 11 предупреждениями, в том числе о проверке сертификатов в клиенте локального ADB (ограничения описаны ниже). Для одной службы PrivacyShield отключена проверка Lint, требующая разрешение точных будильников. Пользовательский VPN входит в [список разрешённых случаев Android](https://developer.android.com/develop/background-work/services/fgs/service-types#system-exempted). Разрешения будильников в APK нет.
+
+На эмуляторе AOSP API 35 x86_64 в альбомной ориентации проверены выбор тёмной темы с пульта, возврат к бежевой, меню цветов и панель управления ТВ. Кнопка выбора входа открывает панель, которая не подставляет отсутствующие HDMI. Проверены список аудиовыходов, системное окно выбора устройства вывода и переход в настройки дисплея. Физических портов у эмулятора нет.
+
+### Сетевая изоляция
+
+[Отдельное тестовое приложение](../tests/isolation/README.md) подключалось по TCP к локальному серверу через адрес эмулятора `10.0.2.2`. Проверки выполнялись в процессе разработки 0.3.0. Последний тест повторён после установки подписанного CatTV.
+
+| Состояние | Результат |
+| --- | --- |
+| До включения | Сервер ответил |
+| VPN без исключений | Соединение не установлено |
+| Тестовое приложение добавлено в исключения | Сервер ответил |
+| Исключение снято | Соединение не установлено |
+| VPN выключен | Сервер ответил |
+| Постоянный VPN с блокировкой соединений без VPN после перезагрузки | Служба запустилась, соединение не установлено |
+| После обновления с активным постоянным VPN | Соединение не установлено |
+
+В Android видны маршруты `0.0.0.0/0` и `::/0`. Проверка TCP относится к одному адресу IPv4. Она не доказывает отсутствие других маршрутов, утечек IPv6 или передачи данных системными службами. См. [границы защиты](PRIVACY.md). Замеры производительности на Xiaomi Mi TV 4A, HDMI, CEC, ARC/eARC, эфир, DRM и поведение VPN конкретной прошивки требуют проверки на физическом ТВ.
 
 ## Версия 0.2.0
 
@@ -57,6 +81,8 @@ Lint сообщает о версиях targetSdk и compileSdk, ориента�
 Целевые параметры на Mi TV 4A, совместимость аппаратных функций, 1 ГБ ОЗУ и особенности прошивок разных ревизий остаются непроверенными. Данные эмулятора не позволяют подтвердить эти показатели.
 
 ## English summary
+
+CatTV 0.3.0 passed 49 JVM tests and signed update verification. Lint reported 11 warnings and no errors. An API 35 emulator was used to check the beige and dark themes, TV controls, Android audio picker and display settings. A separate local IPv4 TCP probe connected before activation, with an exception and after deactivation. It failed to connect in the strict mode, after removing the exception, after an always-on VPN reboot with lockdown and after the signed update. These results cover a single IPv4 endpoint. Physical TV ports, vendor services, IPv6 leakage and real-device performance remain unverified.
 
 Launcher 0.2.0 passed 35 JVM tests, lint with 10 warnings and no errors, signature checks and an emulator remote-control test. We verified Android HOME selection and launch on reboot, local ADB authorization, animation rollback across process restarts and the background cleanup cooldown. Wireless code pairing and physical TVs have not been verified. The on-TV client accepts only the loopback address. Enter only the port shown by Android.
 

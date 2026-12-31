@@ -1,6 +1,6 @@
-# Помощник CleanTV Launcher
+# Помощник CatTV
 
-Помощник работает на самом телевизоре. Сначала откройте CleanTV вручную и проверьте, что с пульта доступны системные настройки и источники сигнала. Оставьте заводской лаунчер включённым для возврата к нему.
+Откройте CatTV и выберите **Автонастройка** в верхней строке. Помощник работает на самом телевизоре. Проверьте, что с пульта доступны системные настройки и источники сигнала. Оставьте заводской лаунчер включённым для возврата к нему.
 
 | Вкладка | Действие | Требования |
 | --- | --- | --- |
@@ -12,7 +12,7 @@
 
 ## Запуск и ADB
 
-Выберите CleanTV в системном окне выбора домашнего экрана. Нажмите HOME на пульте и проверьте, куда вернулся телевизор. Прошивка может закрепить заводской экран или перехватить кнопку пульта. Помощник не отключает штатный лаунчер. Чтобы вернуться, выберите прежний экран в системных настройках приложений по умолчанию и ещё раз проверьте HOME.
+Выберите CatTV в системном окне выбора домашнего экрана. Нажмите HOME на пульте и проверьте, куда вернулся телевизор. Прошивка может закрепить заводской экран или перехватить кнопку пульта. Помощник не отключает штатный лаунчер. Чтобы вернуться, выберите прежний экран в системных настройках приложений по умолчанию и ещё раз проверьте HOME.
 
 ## Локальный доступ ADB
 
@@ -41,7 +41,7 @@
 
 При сбое помощник пытается отменить выполненные шаги в обратном порядке. Если подтверждение не получено, сохранённый план остаётся доступен. Восстановите подключение и повторите возврат исходных настроек. При откате затрагиваются только параметры из плана. Уже восстановленные значения пропускаются. Если значение отличается и от исходного, и от запланированного, помощник сохраняет ручное изменение и прекращает операцию. Сверьте коэффициенты в параметрах разработчика.
 
-**Перед очисткой данных или удалением CleanTV восстановите анимации.** Удаление данных приложения может стереть план, оставив глобальные настройки Android изменёнными.
+**Перед очисткой данных или удалением CatTV восстановите анимации.** Удаление данных приложения может стереть план, оставив глобальные настройки Android изменёнными.
 
 ## Фоновые приложения
 
@@ -49,7 +49,7 @@
 
 Выберите до восьми обычных пользовательских приложений из доступных для запуска. По умолчанию список пуст и автоматическая проверка выключена. Начните с ручного запуска. Если результат подходит, включите проверку при возврате на главный экран. При изменении списка или порта подключения автоматическую проверку нужно включить заново.
 
-Интервал 10, 30 или 60 минут задаёт минимальную паузу после последнего сохранённого отчёта. По умолчанию это 30 минут. Проверка начинается примерно через 2,5 секунды после возврата на главный экран, если у CleanTV остался фокус и пауза прошла. Отдельного фонового таймера нет. При сбое подключения автоматический режим может приостановиться. Проверьте ADB и включите его повторно.
+Интервал 10, 30 или 60 минут задаёт минимальную паузу после последнего сохранённого отчёта. По умолчанию это 30 минут. Проверка начинается примерно через 2,5 секунды после возврата на главный экран, если у CatTV остался фокус и пауза прошла. Отдельного фонового таймера нет. При сбое подключения автоматический режим может приостановиться. Проверьте ADB и включите его повторно.
 
 Перед запросом на завершение фоновых процессов помощник проверяет профиль Android 0, список пользовательских и системных пакетов, UID приложения, активные службы, медиасеансы и текущий экран. Он исключает домашние экраны, клавиатуры, службы специальных возможностей, администраторов устройства, VPN и другие распознанные защищённые компоненты. При активном VPN, неизвестном формате ответа или отсутствии необходимых прав проверка может пропустить все приложения.
 
@@ -61,14 +61,14 @@
 | Остались | Процесс сохранился, запустился снова или прежний PID всё ещё присутствует |
 | Пропущены | Приложение не запущено, защищено, изменилось во время проверки или результат не удалось подтвердить |
 
-Счётчики относятся к приложениям. Они не показывают объём освобождённой памяти. Android может снова запустить приложение. Чтобы оно больше не проверялось, уберите его из списка. Чтобы прекратить автоматические проверки, выключите их на вкладке **Фон**.
+Счётчики относятся к приложениям. Они не показывают объём освобождённой памяти. Android может снова запустить приложение. Чтобы оно больше не проверялось, уберите его из списка. Чтобы прекратить автоматические проверки, выключите их на вкладке **Фоновые приложения**.
 
 ## English summary
 
-**Home** opens Android's system home-app picker where supported. Keep the factory launcher enabled and confirm the HOME button works before uninstalling CleanTV.
+Open **Auto setup → Startup and ADB** in CatTV to choose the default home screen where Android allows it. Keep the factory launcher enabled and confirm the HOME button works before uninstalling CatTV.
 
-**Animations** and **Background** require owner-authorized ADB on the same TV. The local client connects only to `127.0.0.1`, using port 5555 by default. When wireless debugging supports manual pairing on Android 11 or later, use the temporary pairing port and six-digit code, then switch to the connection port. The TV's own ADB service may also listen on the network. Disable debugging when it is no longer needed.
+**Animations** and **Background apps** require owner-authorized ADB on the same TV. The local client connects only to `127.0.0.1`, using port 5555 by default. When wireless debugging supports manual pairing on Android 11 or later, use the temporary pairing port and six-digit code, then switch to the connection port. The TV's own ADB service may also listen on the network. Disable debugging when it is no longer needed.
 
 The three animation presets cap global animation scales at 0.75×, 0.5× or 0×. Lower values are preserved. Review the plan before applying it. One local recovery plan is kept. Each change is verified and a failed operation triggers a best-effort rollback. Manual edits are protected. Restore the original values before changing profiles, clearing app data or uninstalling.
 
-Choose up to eight launchable user apps for background care. Automatic checks are off by default. They run only on a return to CleanTV after a cooldown of 10, 30 or 60 minutes, defaulting to 30. Changing the port or selection turns automatic checks off. Protected roles, active services, media sessions and uncertain states are skipped. Android decides whether it can stop background processes. The report distinguishes verified disappearance, remaining processes and skipped or unconfirmed results. No amount of freed memory is inferred.
+Choose up to eight launchable user apps for background care. Automatic checks are off by default. They run only on a return to CatTV after a cooldown of 10, 30 or 60 minutes, defaulting to 30. Changing the port or selection turns automatic checks off. Protected roles, active services, media sessions and uncertain states are skipped. Android decides whether it can stop background processes. The report distinguishes verified disappearance, remaining processes and skipped or unconfirmed results. No amount of freed memory is inferred.

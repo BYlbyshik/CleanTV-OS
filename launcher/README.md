@@ -1,12 +1,16 @@
-# CleanTV Launcher
+# CatTV
 
-Домашний экран Android TV на Kotlin и Android Views. Пакет `org.cleantv.launcher`, компонент `org.cleantv.launcher/.MainActivity`, Android 6.0 (API 23) и новее. Интерфейс поддерживает русский и английский языки.
+Домашний экран Android TV на Kotlin и Android Views. Поддерживаются Android 6.0 (API 23) и новее, русский и английский языки.
+
+**Обновление с CleanTV Launcher.** Изменилось название приложения. Пакет `org.cleantv.launcher`, компонент `org.cleantv.launcher/.MainActivity` и ключ подписи выпуска остались прежними. Установите CatTV поверх предыдущего выпуска без удаления приложения или очистки данных, чтобы сохранить настройки.
 
 ## Пульт и настройка
 
-В версии 0.2.0 откройте «Автонастройку» с главного экрана или из меню. [Руководство](ASSISTANT.md) описывает выбор HOME, локальную отладку, профили анимаций и выбор фоновых приложений. Удалять заводской лаунчер или получать root не требуется.
+Шестерёнка открывает [панель управления ТВ](CONTROLS.md). Там доступны источники сигнала, аудиовыходы, доступные системные меню и [сетевая изоляция](PRIVACY.md). Для смены входа и выбора аудиоустройства необходима поддержка со стороны прошивки. Для VPN нужна авторизация в Android. Только при работающей изоляции используется отдельная служба переднего плана.
 
-В [меню оформления](PERSONALISATION.md) настраиваются тема, шесть акцентных цветов, фон, размер и расположение плиток, подписи, формат часов и даты, вид верхней части экрана и начальная вкладка. Меню можно открыть пультом.
+Откройте «Автонастройку» с главного экрана или из меню. [Руководство](ASSISTANT.md) описывает выбор HOME, локальную отладку, профили анимаций и выбор фоновых приложений. Удалять заводской лаунчер или получать root не требуется.
+
+По умолчанию CatTV использует тёплую тему **«Бежевая»** и цвет **«Карамель»**. При первом обновлении новое оформление заменяет прежнюю стандартную пару «Тёмная» и «Мята», если вы оставили её без изменений. Другие сочетания сохраняются. Чтобы вернуть прежний вид, в [меню оформления](PERSONALISATION.md) откройте **Тема и обои** и выберите «Тёмная» в пункте **Тема**, а затем «Мята» в пункте **Цвет**.
 
 * Нажмите ↑ с первого ряда, чтобы выбрать «Избранное», «Приложения», «Источники», оформление или системные настройки. Нажмите OK для открытия, ↓ для возврата к плиткам.
 * Удерживайте OK на приложении или нажмите Menu. В меню доступны избранное, перемещение, скрытие и системные сведения. При перемещении используйте стрелки, OK для сохранения, «Назад» для отмены.
@@ -15,7 +19,7 @@
 * «Источники» использует Android TV Input Framework. Для HDMI нужен опубликованный производителем вход и обработчик системного интента. При отсутствии этих возможностей используйте кнопку Source штатного пульта. Возможность переключения каналов определяется прошивкой.
 * В «Оформлении» выберите «Сделать домашним экраном» и подтвердите выбор средствами Android. Если прошивка разрешает смену HOME, Android запускает выбранный экран при старте. Отдельной фоновой службы автозапуска нет.
 
-Сначала запустите CleanTV вручную и проверьте доступ к настройкам и входам ТВ. Оставьте заводской лаунчер включённым. Для возврата выберите его в системных настройках приложений по умолчанию, затем проверьте кнопку HOME. Только после этого удаляйте CleanTV.
+Сначала запустите CatTV вручную и проверьте доступ к настройкам и входам ТВ. Оставьте заводской лаунчер включённым. Для возврата выберите его в системных настройках приложений по умолчанию, затем проверьте кнопку HOME. Только после этого удаляйте CatTV.
 
 ## Сборка
 
@@ -40,7 +44,7 @@ bash gradlew testDebugUnitTest lintDebug assembleRelease assembleDebug
 
 ```sh
 adb devices -l
-adb -s SERIAL install -r ../out/CleanTV-Launcher.apk
+adb -s SERIAL install -r ../out/CatTV-0.3.0/CatTV-0.3.0.apk
 adb -s SERIAL shell am start -W -n org.cleantv.launcher/.MainActivity
 ```
 
@@ -50,13 +54,17 @@ adb -s SERIAL shell am start -W -n org.cleantv.launcher/.MainActivity
 
 ## English
 
-The launcher is a native Android HOME and Leanback activity for API 23+. Keep the factory launcher enabled. Start CleanTV once, check system settings and inputs, then choose **Personalise → Set as home screen** where Android permits this. Select the original HOME before uninstalling. A TV can restrict HOME selection, local file pickers and TV inputs independently.
+CatTV is the new name of CleanTV Launcher, a native Android HOME and Leanback activity for API 23+. The package ID `org.cleantv.launcher`, activity and release signing key are unchanged. Install the update over the previous release to keep your settings.
+
+CatTV starts with the warm **Beige** theme and **Caramel** accent. The first update switches the untouched default to this combination and keeps custom colour choices. To restore the previous look, open [Personalise → Theme and wallpaper](PERSONALISATION.md), set **Theme** to **Dark** and **Accent** to **Mint**.
+
+Keep the factory launcher enabled. Start CatTV once, check system settings and inputs, then choose **Personalise → Set as home screen** where Android permits this. Select the original HOME before uninstalling. A TV can restrict HOME selection, local file pickers and TV inputs independently.
 
 Use Up from the first row to reach the tabs. Press OK to launch, long-press OK or Menu for favourites, moving, hiding or app info. Use arrows to reorder, OK to save, Back to cancel. Personalise controls the number of columns, tile height, theme, accent, local wallpaper, animations and hidden apps. The list includes launchable apps for the current Android user. The launcher prefers Leanback activities and banners. TV inputs appear when the firmware exposes compatible Android TV Input Framework services and handlers.
 
 Build with JDK 17 or 21, Android SDK platform 35 and Build Tools 35.0.0 using the Gradle wrapper commands above. On Windows choose an ASCII build path. A release must be signed with your own persistent key. The optional Windows helper `Sign-Local.ps1 -CreateKey` creates a local PKCS#12 key once. Use `Sign-Local.ps1` for updates. Back up the key and password securely before changing systems. Windows DPAPI ties the encrypted password to the local account. Never publish signing files. Debug and release signatures differ.
 
-Launcher 0.2.0 uses ACCESS_NETWORK_STATE for the indicator and INTERNET for the optional [on-device ADB assistant](ASSISTANT.md). No persistent service or telemetry runs. App artwork uses a bounded cache and recycled native views. [Testing notes](TESTING.md) cover the emulator and the physical validation still needed.
+CatTV includes [TV controls](CONTROLS.md) and [network isolation](PRIVACY.md). It uses ACCESS_NETWORK_STATE for the indicator, INTERNET for the [local ADB assistant](ASSISTANT.md) and the two foreground-service permissions for an active, owner-approved VPN. App artwork uses a bounded cache and recycled native views. [Testing notes](TESTING.md) cover the emulator and the physical validation still needed.
 
 ## Сторонние компоненты / Third-party components
 
