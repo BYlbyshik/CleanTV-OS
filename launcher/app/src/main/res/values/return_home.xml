@@ -1,0 +1,20 @@
+<resources>
+    <string name="return_title">Return to CatTV</string>
+    <string name="return_test">Test Home</string>
+    <string name="return_invite">Make CatTV your Home screen</string>
+    <string name="return_hint">Home is currently assigned to %1$s.</string>
+    <string name="return_description">Opens CatTV when your selected stock Home screen appears. Only monitors window changes in that app. Does not read screen contents, intercept buttons or transmit events.</string>
+    <string name="return_current">Android Home · %1$s\n%2$s</string>
+    <string name="return_consent">If your TV ignores your Home selection, enable Return to CatTV in Android accessibility settings.\n\nWhen the Home window of %1$s (%2$s) appears, this service opens CatTV. The stock screen may briefly appear.\n\nOnly window change events for this app are used. The service does not read screen contents, intercept buttons or send data. Turn it off here or in Android settings.</string>
+    <string name="return_open">Accessibility settings</string>
+    <string name="return_cancel">Cancel return setup</string>
+    <string name="return_disable">Disable return</string>
+    <string name="return_disable_hint">Disable this service? Android will continue to open the system default Home screen.</string>
+    <string name="return_active">Return to CatTV is on. Test the Home button on your remote.</string>
+    <string name="return_offer">If Home still opens the stock launcher, enable this fallback. No ADB required.</string>
+    <string name="return_info">Return is on. Exiting CatTV explicitly pauses it for 15 seconds.</string>
+    <string name="return_alternatives">If the selection did not stick, check the available options on the right.</string>
+    <string name="return_conflict">Android Home role and the resolved launcher disagree. Test Home on your remote.</string>
+    <string name="return_requested">Requested return from stock Home</string>
+    <string name="return_failed">Failed to open CatTV from stock Home</string>
+</resources>

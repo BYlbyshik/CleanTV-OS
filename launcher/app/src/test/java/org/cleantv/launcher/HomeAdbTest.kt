@@ -21,6 +21,9 @@ class HomeAdbTest {
         var user = "0"
         var homes = listing(stock, ours, other, "com.android.settings/.FallbackHome")
         var home = stock
+        var resolve: () -> String = { "$meta\n$home" }
+        var role: Boolean? = null
+        var roleHeld: () -> Boolean? = { role }
         var backup: String? = null
         var afterSave: () -> Unit = {}
         var assignment: (String) -> String = { home = it; "Success" }
@@ -30,12 +33,12 @@ class HomeAdbTest {
             events += "save $previous"
             backup = previous
             afterSave()
-        }) { command ->
+        }, roleHeld = roleHeld) { command ->
             assertTrue(command, LocalCommands.allowed(command))
             when (command) {
                 owner -> user
                 HomeAdb.QUERY -> homes
-                HomeAdb.RESOLVE -> "$meta\n$home"
+                HomeAdb.RESOLVE -> resolve()
                 prefix + ours, prefix + stock, prefix + other -> {
                     val chosen = command.removePrefix(prefix)
                     assertFalse(LocalCommands.allowed(prefix + if (chosen == ours) stock else ours))
@@ -45,6 +48,98 @@ class HomeAdbTest {
                 }
                 else -> throw AssertionError(command)
             }
+        }
+    }
+
+    @Test fun shellMatchesAndroidDefaultOnlyWithoutNarrowingCarePolicy() {
+        val filter = "--brief --user 0 -a android.intent.action.MAIN -c android.intent.category.HOME"
+        val defaults = "$filter -c android.intent.category.DEFAULT"
+        assertEquals("cmd package query-activities $filter", HomeAdb.ALL_HOMES)
+        assertEquals("cmd package query-activities $defaults", HomeAdb.QUERY)
+        assertEquals("cmd package resolve-activity $defaults", HomeAdb.RESOLVE)
+        assertTrue(LocalCommands.allowed(HomeAdb.ALL_HOMES))
+        assertFalse(LocalCommands.allowed("cmd package resolve-activity $filter"))
+    }
+
+    @Test fun roleAndResolvedActivityMustAgreeBeforePinningOrClaimingSuccess() {
+        val s = Session()
+        s.role = true
+        assertEquals(Result.CONFLICT, s.run())
+        assertNull(s.backup)
+        s.home = ours
+        s.role = false
+        assertEquals(Result.CONFLICT, s.run())
+        s.backup = stock
+        assertEquals(Result.CONFLICT, s.run(true))
+        assertEquals(stock, s.backup)
+        assertTrue(s.events.isEmpty())
+    }
+
+    @Test fun explicitUndoCanReleaseRoleEvenWhenOemHomeWonResolution() {
+        val s = Session()
+        s.role = false
+        s.assignment = { s.role = it == ours; "Success" } // OEM keeps resolving to stock
+        assertEquals(Result.UNVERIFIED, s.run())
+        assertEquals(stock, s.backup)
+        assertEquals(Result.CONFLICT, s.run())
+        assertEquals(Result.RESTORED, s.run(true))
+        assertEquals(false, s.role)
+        assertNull(s.backup)
+        assertEquals(listOf("save $stock", prefix + ours, prefix + stock, "save null"), s.events)
+    }
+
+    @Test fun undoRequiresConfirmedRoleReleaseEvenIfStockIsVisible() {
+        val s = Session()
+        s.role = true
+        s.backup = stock
+        s.assignment = { s.role = null; "Success" }
+        assertEquals(Result.UNVERIFIED, s.run(true))
+        assertEquals(stock, s.backup)
+        assertEquals(listOf(prefix + stock), s.events)
+    }
+
+    @Test fun roleChangeAtStorageBoundaryPreventsWritingOrDiscardingBackup() {
+        val s = Session()
+        s.role = false
+        s.afterSave = { s.role = true }
+        assertEquals(Result.CONFLICT, s.run())
+        assertEquals(listOf("save $stock"), s.events)
+        var calls = 0
+        s.roleHeld = { ++calls > 1 }
+        assertEquals(Result.CONFLICT, s.run(true))
+        assertEquals(stock, s.backup)
+        assertEquals(listOf("save $stock"), s.events)
+    }
+
+    @Test fun temporaryChooserAndDelayedRoleRetryOnlyReads() {
+        val s = Session()
+        s.role = false
+        s.assignment = { target ->
+            var reads = 0
+            s.resolve = {
+                when (++reads) {
+                    1 -> "android/com.android.internal.app.ResolverActivity"
+                    2 -> "$meta\n$target"
+                    else -> { s.role = true; "$meta\n$target" }
+                }
+            }
+            "Success"
+        }
+        assertEquals(Result.APPLIED, s.run())
+        assertEquals(listOf("save $stock", prefix + ours), s.events)
+        assertEquals(stock, s.backup)
+    }
+
+    @Test fun switchOfOwnerOrForeignLauncherAfterWriteStopsReadRetries() {
+        for (switchOwner in listOf(true, false)) {
+            val s = Session()
+            s.assignment = {
+                if (switchOwner) s.user = "11" else s.home = other
+                "Success"
+            }
+            assertEquals(Result.UNVERIFIED, s.run())
+            assertEquals(stock, s.backup)
+            assertEquals(listOf("save $stock", prefix + ours), s.events)
         }
     }
 

@@ -17,6 +17,8 @@ internal object DiagnosticLog {
         "role_picker",
         "home_assigned",
         "home_other",
+        "home_return_request",
+        "home_return_error",
         "adb_home_applied",
         "adb_home_restored",
         "adb_home_failed",

@@ -309,8 +309,12 @@ class MainActivity : Activity() {
         val copy = LinearLayout(this@MainActivity).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
-            addView(text(getString(R.string.home_invite), 16, true), -1, px(22))
-            addView(text(getString(R.string.home_invite_hint), 13).apply {
+            val home = resolvedHome()
+            val stock = home.label?.takeUnless { home.ours || HomeReturn.active(this@MainActivity,
+                HomeReturn.target(this@MainActivity, home)) }
+            addView(text(getString(if (stock == null) R.string.home_invite else R.string.return_invite), 16, true), -1, px(22))
+            val hint = if (stock == null) getString(R.string.home_invite_hint) else getString(R.string.return_hint, stock)
+            addView(text(hint, 13).apply {
                 setTextColor(palette.quiet)
                 setSingleLine()
                 ellipsize = TextUtils.TruncateAt.END
@@ -844,7 +848,10 @@ class MainActivity : Activity() {
                 }
                 action(R.string.home, R.drawable.home_place) { openSetup() }
                 if (!resolvedHome().ours) {
-                    action(R.string.exit_cattv, R.drawable.home_chevron) { finish() }
+                    action(R.string.exit_cattv, R.drawable.home_chevron) {
+                        HomeReturnService.allowExit()
+                        finish()
+                    }
                 }
                 val licenseIndex = actions.size
                 action(R.string.home_licenses, R.drawable.input) { licenses { resume(licenseIndex) } }

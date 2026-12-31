@@ -64,9 +64,9 @@ class SetupActivity : Activity() {
             render()
             if (checkingHome) {
                 checkingHome = false
-                val ours = resolvedHome().ours
+                val ours = resolvedHome().ours && homeRoleHeld() != false
                 TvDiagnostics.event(this, if (ours) "home_assigned" else "home_other")
-                if (!ours) aside.append("\n\n" + str(R.string.home_try_adb))
+                if (!ours && homeRoleHeld() != true) aside.append("\n\n" + str(R.string.return_alternatives))
             }
             if (checkingGrant) {
                 checkingGrant = false
@@ -240,7 +240,10 @@ class SetupActivity : Activity() {
             else -> R.string.as_care_off
         })
         val home = resolvedHome()
+        val role = homeRoleHeld()
         val title = when {
+            HomeReturn.active(this, HomeReturn.target(this, home)) -> str(R.string.return_active)
+            role != null && role != home.ours -> str(R.string.return_conflict)
             home.ours -> str(R.string.as_ready)
             home.label != null -> getString(R.string.home_current, home.label)
             else -> str(R.string.as_unassigned)
@@ -279,12 +282,65 @@ class SetupActivity : Activity() {
         }
     }
 
+    private fun configureReturn(target: ReturnTarget?) {
+        val saved = HomeReturn.approval(this)
+        if (saved != null && (HomeReturnService.connected || saved != target?.id)) {
+            show(AlertDialog.Builder(this).setTitle(R.string.return_title)
+                .setMessage(R.string.return_disable_hint)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.return_disable) { _, _ ->
+                    HomeReturn.select(this, null)
+                    render()
+                })
+            return
+        }
+        if (target == null) return
+        show(AlertDialog.Builder(this).setTitle(R.string.return_title)
+            .setMessage(getString(R.string.return_consent, target.label, target.component.packageName))
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.return_open) { _, _ ->
+                if (HomeReturn.target(this)?.id != target.id) {
+                    render(str(R.string.home_conflict))
+                    return@setPositiveButton
+                }
+                HomeReturn.select(this, target)
+                try {
+                    startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                } catch (_: RuntimeException) {
+                    HomeReturn.select(this, null)
+                    render(str(R.string.as_unavailable))
+                }
+            })
+    }
+
     private fun startup() {
-        note(str(R.string.as_startup))
+        val home = resolvedHome()
+        val role = homeRoleHeld()
+        val fallback = HomeReturn.target(this, home)
+        val active = HomeReturn.active(this, fallback)
+        val approved = HomeReturn.approval(this)
+        note(if (home.label != null) getString(R.string.return_current, home.label,
+            home.component?.substringBefore('/').orEmpty()) else str(R.string.as_startup), true)
         action(str(R.string.as_assign)) { requestHome() }
+        action(str(R.string.return_test)) {
+            open(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
         val backup = store.prefs.getString("previousHome", null)
-        if (!resolvedHome().ours) action(str(R.string.home_pin)) { changeHome(false) }
+        if (!home.ours && role != true) action(str(R.string.home_pin)) { changeHome(false) }
         if (backup != null) action(str(R.string.home_restore)) { changeHome(true) }
+        if (Build.VERSION.SDK_INT >= 24 && (fallback != null || approved != null)) {
+            val stop = approved != null && (HomeReturnService.connected || approved != fallback?.id)
+            action(str(if (stop && !active) R.string.return_disable else R.string.return_title),
+                str(if (active) R.string.yes else R.string.no), active) { configureReturn(fallback) }
+            note(str(if (active) R.string.return_info else R.string.return_offer))
+            if (approved != null && !HomeReturnService.connected && !stop) {
+                action(str(R.string.return_cancel)) {
+                    HomeReturn.select(this, null)
+                    render()
+                }
+            }
+        }
         val boot = BootHome.enabled(this)
         val needed = BootHome.permissionNeeded(this)
         action(str(R.string.boot_title), str(when {
@@ -371,7 +427,7 @@ class SetupActivity : Activity() {
                         HomeAdb.change(restore, backup, { previous ->
                             if (!store.prefs.edit().putString("previousHome", previous).commit())
                                 throw IOException("HOME backup failed")
-                        }) { cmd ->
+                        }, roleHeld = { homeRoleHeld() }) { cmd ->
                             if (HomeAdb.allowsWrite(cmd) && !focused) throw IOException("Left setup")
                             shell(cmd)
                         }.let { result ->
@@ -384,8 +440,11 @@ class SetupActivity : Activity() {
                     }
                 }) { (result, bootOff) ->
                     val actual = resolvedHome()
-                    val expected = if (restore) actual.component == backup else actual.ours
+                    val role = homeRoleHeld()
+                    val expected = if (restore) actual.component == backup && role != true
+                        else actual.ours && role != false
                     val verified = expected && result in setOf(HomeAdb.Result.APPLIED, HomeAdb.Result.RESTORED, HomeAdb.Result.ALREADY)
+                    if (verified && restore) HomeReturn.select(this, null)
                     TvDiagnostics.event(this, when {
                         !verified -> "adb_home_failed"
                         restore -> "adb_home_restored"
@@ -395,6 +454,7 @@ class SetupActivity : Activity() {
                         !bootOff -> R.string.home_check_boot
                         verified && restore -> R.string.home_restored
                         verified -> R.string.home_pinned
+                        role != null && role != actual.ours -> R.string.return_conflict
                         result == HomeAdb.Result.CONFLICT -> R.string.home_conflict
                         result == HomeAdb.Result.UNSUPPORTED -> R.string.home_unsupported
                         else -> R.string.home_no_verify

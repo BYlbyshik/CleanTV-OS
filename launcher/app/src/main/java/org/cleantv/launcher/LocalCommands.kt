@@ -8,7 +8,7 @@ import java.util.UUID
 internal object LocalCommands {
     private val fixed = setOf(
         "am get-current-user", "pm list packages -3 --user 0", "pm list packages -s --user 0",
-        HomeAdb.QUERY, HomeAdb.RESOLVE, "pm list features", ProcessReview.PROCESSES, ProcessReview.SYSTEM,
+        HomeAdb.ALL_HOMES, HomeAdb.QUERY, HomeAdb.RESOLVE, "pm list features", ProcessReview.PROCESSES, ProcessReview.SYSTEM,
         "settings get secure default_input_method", "settings get secure enabled_input_methods",
         "settings get secure enabled_accessibility_services", "settings get secure always_on_vpn_app",
         "dumpsys device_policy", "dumpsys media_session", "dumpsys activity services",

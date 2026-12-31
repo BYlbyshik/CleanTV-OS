@@ -246,6 +246,8 @@ class DiagnosticsActivity : Activity() {
         "role_picker" -> str(R.string.diag_event_role_picker)
         "home_assigned" -> str(R.string.diag_event_home_assigned)
         "home_other" -> str(R.string.diag_event_home_other)
+        "home_return_request" -> str(R.string.return_requested)
+        "home_return_error" -> str(R.string.return_failed)
         "adb_home_applied" -> str(R.string.diag_event_adb_home_applied)
         "adb_home_restored" -> str(R.string.diag_event_adb_home_restored)
         "adb_home_failed" -> str(R.string.diag_event_adb_home_failed)
@@ -308,6 +310,7 @@ class DiagnosticsActivity : Activity() {
             }
         }
         home += row(R.string.diag_fallback) { flag(BootHome.enabled(this)) }
+        home += row(R.string.return_title) { flag(HomeReturn.active(this, HomeReturn.target(this))) }
         if (BootHome.enabled(this) && BootHome.permissionNeeded(this)) {
             home += str(R.string.boot_needs)
         }

@@ -1,0 +1,20 @@
+<resources>
+    <string name="return_title">Возврат в CatTV</string>
+    <string name="return_test">Проверить «Домой»</string>
+    <string name="return_invite">Сделать CatTV главным экраном</string>
+    <string name="return_hint">Сейчас кнопка «Домой» назначена на %1$s.</string>
+    <string name="return_description">Открывает CatTV при появлении выбранного штатного домашнего экрана. Отслеживает только смену окна этого приложения. Не читает содержимое экрана, не перехватывает кнопки и не передаёт события по сети.</string>
+    <string name="return_current">Домашний экран Android · %1$s\n%2$s</string>
+    <string name="return_consent">Если ТВ не запоминает выбор, включите службу «Возврат в CatTV» в специальных возможностях Android.\n\nПри появлении главного окна %1$s (%2$s) служба откроет CatTV. Штатный экран может на мгновение появиться.\n\nСлужба получает события смены окна только этого приложения. Она не читает экран, не перехватывает кнопки и не отправляет данные. Отключить её можно здесь или в Android.</string>
+    <string name="return_open">Специальные возможности</string>
+    <string name="return_cancel">Отменить настройку возврата</string>
+    <string name="return_disable">Отключить возврат</string>
+    <string name="return_disable_hint">Отключить службу возврата? Android продолжит открывать выбранный в системе домашний экран.</string>
+    <string name="return_active">Возврат в CatTV включён. Проверьте кнопку «Домой» с пульта.</string>
+    <string name="return_offer">Если при нажатии «Домой» снова появляется штатное меню, включите возврат. ADB для этого не нужен.</string>
+    <string name="return_info">Возврат включён. При явном выходе из CatTV он приостановится на 15 секунд.</string>
+    <string name="return_alternatives">Если выбор не сохранился, проверьте доступные способы справа.</string>
+    <string name="return_conflict">Роль HOME и выбранный Android экран не совпадают. Проверьте «Домой» с пульта.</string>
+    <string name="return_requested">Запрошен возврат со штатного экрана</string>
+    <string name="return_failed">Не удалось открыть CatTV со штатного экрана</string>
+</resources>
