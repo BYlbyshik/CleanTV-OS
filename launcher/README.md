@@ -4,6 +4,10 @@
 
 ## Пульт и настройка
 
+В версии 0.2.0 откройте «Автонастройку» с главного экрана или из меню. [Руководство](ASSISTANT.md) описывает выбор HOME, локальную отладку, профили анимаций и выбор фоновых приложений. Удалять заводской лаунчер или получать root не требуется.
+
+В [меню оформления](PERSONALISATION.md) настраиваются тема, шесть акцентных цветов, фон, размер и расположение плиток, подписи, формат часов и даты, вид верхней части экрана и начальная вкладка. Меню можно открыть пультом.
+
 * Нажмите ↑ с первого ряда, чтобы выбрать «Избранное», «Приложения», «Источники», оформление или системные настройки. Нажмите OK для открытия, ↓ для возврата к плиткам.
 * Удерживайте OK на приложении или нажмите Menu. В меню доступны избранное, перемещение, скрытие и системные сведения. При перемещении используйте стрелки, OK для сохранения, «Назад» для отмены.
 * В «Оформлении» можно вернуть скрытые приложения, выбрать от 3 до 7 колонок, высоту плиток, тему, цвет, анимацию и локальную фотографию. При отсутствии системного выбора документов собственные обои недоступны.
@@ -14,6 +18,8 @@
 Сначала запустите CleanTV вручную и проверьте доступ к настройкам и входам ТВ. Оставьте заводской лаунчер включённым. Для возврата выберите его в системных настройках приложений по умолчанию, затем проверьте кнопку HOME. Только после этого удаляйте CleanTV.
 
 ## Сборка
+
+Снимки интерфейса с эмулятора доступны в разделах [оформления](PERSONALISATION.md) и [автонастройки](ASSISTANT.md).
 
 Нужны JDK 17 или 21, Android SDK Platform 35 и Android Build Tools 35.0.0. Укажите SDK в `ANDROID_HOME` или `local.properties`. На Windows используйте путь без кириллицы для каталога сборки, поскольку загрузчик тестов Gradle может не найти классы в пути с кириллицей. Используйте `gradlew.bat` вместо `bash gradlew`.
 
@@ -38,7 +44,7 @@ adb -s SERIAL install -r ../out/CleanTV-Launcher.apk
 adb -s SERIAL shell am start -W -n org.cleantv.launcher/.MainActivity
 ```
 
-Замените `SERIAL` идентификатором выбранного устройства. Приложение запрашивает только `ACCESS_NETWORK_STATE`. Нет разрешения `INTERNET`, рекламы, аналитики, встроенного браузера или облачной синхронизации. Список для запуска и изображения читаются в фоне, плитки переиспользуются GridView, кэш баннеров и значков ограничен 3 МиБ. Обои декодируются с уменьшением и сохраняются в приватной папке. Обновление времени выполняет TextClock.
+Замените `SERIAL` идентификатором выбранного устройства. Приложение запрашивает `ACCESS_NETWORK_STATE` для индикатора сети и `INTERNET` для локального ADB. Нет рекламы, аналитики, встроенного браузера или облачной синхронизации. Плитки переиспользуются GridView, кэш баннеров и значков ограничен 3 МиБ. Обои декодируются с уменьшением и сохраняются в приватной папке. Обновление времени выполняет TextClock.
 
 Подробности проверки приведены в [TESTING.md](TESTING.md).
 
@@ -50,8 +56,10 @@ Use Up from the first row to reach the tabs. Press OK to launch, long-press OK o
 
 Build with JDK 17 or 21, Android SDK platform 35 and Build Tools 35.0.0 using the Gradle wrapper commands above. On Windows choose an ASCII build path. A release must be signed with your own persistent key. The optional Windows helper `Sign-Local.ps1 -CreateKey` creates a local PKCS#12 key once. Use `Sign-Local.ps1` for updates. Back up the key and password securely before changing systems. Windows DPAPI ties the encrypted password to the local account. Never publish signing files. Debug and release signatures differ.
 
-The only requested permission is network state access. The app has no network client, background service or telemetry. App artwork uses a bounded cache and recycled native views. [Testing notes](TESTING.md) cover the emulator and the physical validation still needed.
+Launcher 0.2.0 uses ACCESS_NETWORK_STATE for the indicator and INTERNET for the optional [on-device ADB assistant](ASSISTANT.md). No persistent service or telemetry runs. App artwork uses a bounded cache and recycled native views. [Testing notes](TESTING.md) cover the emulator and the physical validation still needed.
 
 ## Сторонние компоненты / Third-party components
+
+[Зависимости и лицензии / Dependencies and licenses](DEPENDENCIES.md)
 
 Gradle Wrapper 8.14.3 is provided under Apache License 2.0. The Kotlin 2.2.0 standard library (JetBrains and Kotlin contributors) uses Apache License 2.0. JUnit 4.13.2 is a test dependency, distributed under EPL 1.0. See the [license text and distribution details](gradle/LICENSE) and [Gradle notice](gradle/NOTICE). The Gradle distribution itself is fetched by the wrapper and verified against the pinned checksum.

@@ -1,4 +1,22 @@
-# Проверка CleanTV Launcher 0.1.0
+# Проверка CleanTV Launcher
+
+## Версия 0.2.0
+
+Подписанный APK занимает 6 135 598 байт. Проверка `aapt dump badging` подтвердила только ACCESS_NETWORK_STATE и INTERNET. Поддерживаемые ABI — armeabi-v7a, arm64-v8a, x86 и x86_64. SHA-256 и сведения о лицензиях приложены к выпуску.
+
+Android Lint сообщил о 10 предупреждениях и ни одной ошибке. Два предупреждения о хранилище относятся к инструкциям удаления разрешений при слиянии манифестов. Другие касаются версий Gradle и SDK, ориентации экрана, регистрации приёмника на старых версиях и проверки сертификатов в libadb. Клиент libadb не проверяет цепочку серверных сертификатов через общедоступный центр сертификации. Адрес ограничен 127.0.0.1. Указывайте только порт отладки, показанный самим Android. По сети к другим хостам этот клиент не подключается.
+
+Локальная проверка охватывает 35 тестов JVM, Android Lint и сборку debug и release. Проверены запрет произвольных команд, целостность ответов ADB, частичный сбой записи, повторные изменения, защита ролей, служб и системных пакетов, порядок плиток и диапазоны значений оформления. Сценарий `SmokeTest.ps1` прошёл на AOSP с русской локализацией.
+
+На эмуляторе Google Play роль HOME назначена через окно Android. После проверки кнопки HOME выполнена перезагрузка без ручного запуска приложения. После `sys.boot_completed=1` обработчик HOME и активная Activity совпали с `org.cleantv.launcher/.MainActivity`.
+
+Использованы два одноразовых эмулятора API 35 x86_64 в альбомной ориентации. На образе Google Play со штатной авторизацией ADB получен системный запрос ключа. После подтверждения выполнено повторное подключение приложения через 127.0.0.1. Профиль 0,5× изменил значения 1.0, 1.0 и отсутствующее значение на 0.5. После остановки и повторного запуска CleanTV восстановил 1.0, 1.0 и отсутствие третьего параметра. Значения независимо считаны из Android.
+
+На AOSP проверена установка обновления поверх подписанного APK 0.1.0. На отдельной чистой установке выбран один тестовый пакет Android SDK без разрешений. После добровольного включения режима и возврата домой сохранился отчёт об остановке одного приложения. Отсутствие процесса подтверждено независимым запросом PID. Повторный запуск этого пакета и возврат домой раньше заданных 30 минут сохранили новый PID. Проверены русская и английская локализации и смена акцентного цвета с пульта.
+
+На физическом ТВ остаются обязательными проверки авторизации, режима сопряжения по коду, поддержки HOME после включения и сна, воспроизведения, входов, DRM, пульта и производительности. Эмулятор не подтверждает совместимость с Xiaomi Mi TV 4A. Значения времени запуска, ОЗУ, FPS и задержки пульта по нему не заявляются.
+
+## Версия 0.1.0
 
 ## Воспроизводимая проверка
 
@@ -39,5 +57,9 @@ Lint сообщает о версиях targetSdk и compileSdk, ориента�
 Целевые параметры на Mi TV 4A, совместимость аппаратных функций, 1 ГБ ОЗУ и особенности прошивок разных ревизий остаются непроверенными. Данные эмулятора не позволяют подтвердить эти показатели.
 
 ## English summary
+
+Launcher 0.2.0 passed 35 JVM tests, lint with 10 warnings and no errors, signature checks and an emulator remote-control test. We verified Android HOME selection and launch on reboot, local ADB authorization, animation rollback across process restarts and the background cleanup cooldown. Wireless code pairing and physical TVs have not been verified. The on-TV client accepts only the loopback address. Enter only the port shown by Android.
+
+### Version 0.1.0
 
 The Gradle checks, six JVM tests, release signature verification and emulator D-pad smoke test passed. The test target was a landscape AOSP API 35 x86_64 virtual device, with no physical TV inputs. A real Mi TV 4A is still required for memory, latency, frame timing, boot behaviour, signal sources, DRM and hardware compatibility measurements. Record exact model, board revision, firmware, display mode and the original HOME before testing, then compare the same playback and navigation scenarios before and after the change.
