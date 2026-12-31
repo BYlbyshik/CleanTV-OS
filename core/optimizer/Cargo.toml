@@ -1,0 +1,15 @@
+[package]
+name = "optimizer"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "CleanTV OS local Android TV toolkit"
+
+[dependencies]
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+backup-engine = { path = "../backup-engine" }
+
+[dev-dependencies]
+tempfile.workspace = true

@@ -1,0 +1,5 @@
+{
+  "safe": { "scale": 0.75, "only_reduce": true },
+  "balanced": { "scale": 0.5, "only_reduce": true },
+  "maximum": { "scale": 0.0, "only_reduce": true }
+}

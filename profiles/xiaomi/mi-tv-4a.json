@@ -1,0 +1,13 @@
+{
+  "family": "Xiaomi Mi TV 4A",
+  "manufacturer": ["xiaomi"],
+  "aliases": ["mi tv 4a", "mitv 4a"],
+  "launcher_min_api": 23,
+  "hardware_verified": false,
+  "verified_images": [],
+  "package_rules": [
+    {"name":"com.miui.msa.global","role":"Возможный рекламный сервис MSA","risk":"unknown","dependencies":null,"compatibility":"not verified on TV","restore":"pm enable --user 0 com.miui.msa.global"},
+    {"name":"com.miui.analytics","role":"Возможный сервис аналитики MIUI","risk":"unknown","dependencies":null,"compatibility":"not verified on TV","restore":"pm enable --user 0 com.miui.analytics"},
+    {"name":"com.mitv.tvhome","role":"Домашний экран и источники Xiaomi","risk":"critical","dependencies":null,"compatibility":"firmware-specific","restore":"pm enable --user 0 com.mitv.tvhome"}
+  ]
+}
