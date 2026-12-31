@@ -1,0 +1,24 @@
+[package]
+name = "cleantv-studio"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "CleanTV OS local Android TV toolkit"
+
+[dependencies]
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+cleantv = { path = "../../core/cleantv" }
+tauri = { version = "2", features = [] }
+rfd = { version="0.15", default-features=false, features= ["xdg-portal", "async-std"] }
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[features]
+bundled = ["cleantv/bundled"]
+custom-protocol = ["tauri/custom-protocol"]
