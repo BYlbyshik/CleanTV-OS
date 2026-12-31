@@ -18,7 +18,7 @@ import javax.security.auth.x500.X500Principal
 internal object LocalAdb {
     private const val HOST = "127.0.0.1"
     private const val ALIAS = "CleanTV.local.adb.v1"
-    private const val NAME = "CleanTV"
+    private const val NAME = "CatTV"
     private val watchdog = ScheduledThreadPoolExecutor(1).apply { removeOnCancelPolicy = true }
     private val pairing = AtomicBoolean()
 
@@ -32,7 +32,7 @@ internal object LocalAdb {
                         KeyProperties.DIGEST_SHA384, KeyProperties.DIGEST_SHA512)
                     .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_RSA_PKCS1, KeyProperties.ENCRYPTION_PADDING_NONE)
                     .setSignaturePaddings(KeyProperties.SIGNATURE_PADDING_RSA_PKCS1, KeyProperties.SIGNATURE_PADDING_RSA_PSS)
-                    .setCertificateSubject(X500Principal("CN=CleanTV"))
+                    .setCertificateSubject(X500Principal("CN=CatTV"))
                     .build())
                 generateKeyPair()
             }
@@ -62,7 +62,7 @@ internal object LocalAdb {
                     pairing.set(false)
                 }
             }
-            val thread = Thread(attempt, "CleanTV-pairing").apply { isDaemon = true }
+            val thread = Thread(attempt, "CatTV-pairing").apply { isDaemon = true }
             try {
                 thread.start()
                 attempt.get(25, TimeUnit.SECONDS)

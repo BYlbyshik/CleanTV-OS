@@ -1,5 +1,5 @@
 <resources>
-    <string name="shield_service">CleanTV · Network isolation</string>
+    <string name="shield_service">CatTV · Network isolation</string>
     <string name="shield_name">Network isolation</string>
     <string name="shield_title">Network access</string>
     <string name="shield_off">Isolation is off</string>
@@ -11,7 +11,7 @@
     <string name="shield_lock">Lockdown is enabled</string>
     <string name="shield_failed">Could not apply rules. Check VPN access and Android settings.</string>
     <string name="shield_partial">Some rules did not apply. Only the exceptions listed here are active.</string>
-    <string name="shield_explain">CleanTV blocks apps routed into the local VPN by Android. Packets are dropped without reading, logging or forwarding them.</string>
+    <string name="shield_explain">CatTV blocks apps routed into the local VPN by Android. Packets are dropped without reading, logging or forwarding them.</string>
     <string name="shield_warning">This replaces any other VPN. Streaming, updates, casting and network remotes may stop working. Use a physical remote.</string>
     <string name="shield_limits">A VPN cannot guarantee coverage of every firmware service. For full network isolation disconnect Wi-Fi, Ethernet and all other links.</string>
     <string name="shield_block">Block without exceptions</string>
@@ -28,7 +28,7 @@
     <string name="shield_max">Up to 12 apps are allowed</string>
     <string name="shield_vpn">Android VPN settings</string>
     <string name="shield_system">Privacy and connections</string>
-    <string name="shield_vpn_help">For startup protection choose CleanTV in Android VPN settings and enable Always-on VPN and Block connections without VPN if supported. Lockdown may also block exceptions.</string>
+    <string name="shield_vpn_help">For startup protection choose CatTV in Android VPN settings and enable Always-on VPN and Block connections without VPN if supported. Lockdown may also block exceptions.</string>
     <string name="shield_general">TV settings</string>
     <string name="shield_network">Network and Wi-Fi</string>
     <string name="shield_privacy">Privacy settings</string>

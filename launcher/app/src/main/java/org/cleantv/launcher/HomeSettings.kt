@@ -2,8 +2,12 @@ package org.cleantv.launcher
 
 /** All display settings are local. Validate persisted values after an APK update or restore. */
 internal class HomeSettings(read: (String, Int) -> Int) {
-    val mode = read("mode", 0).coerceIn(0, 2)
-    val swatch = read("swatch", 0).coerceIn(0, 5)
+    // Keep saved legacy IDs. An untouched installation starts in CatTV beige.
+    private val customLegacy = read("swatch", -1) >= 0 || read("scene", -1) >= 0
+    val mode = read("mode", if (customLegacy) 0 else 3).coerceIn(0, 3)
+    val swatchKey = if (mode == 3) "beigeSwatch" else "swatch"
+    val sceneKey = if (mode == 3) "beigeScene" else "scene"
+    val swatch = read(swatchKey, if (mode == 3) 6 else 0).coerceIn(0, 9)
     val columns = read("columns", 5).coerceIn(3, 7)
     val height = read("height", 1).coerceIn(0, 2)
     val spacing = read("spacing", 1).coerceIn(0, 2)
@@ -12,7 +16,7 @@ internal class HomeSettings(read: (String, Int) -> Int) {
     val clock = read("clock", 0).coerceIn(0, 3)
     val date = read("date", 0).coerceIn(0, 2)
     val hero = read("hero", 0).coerceIn(0, 2)
-    val scene = read("scene", 0).coerceIn(0, 4)
+    val scene = read(sceneKey, if (mode == 3) 5 else 0).coerceIn(0, 5)
     val startup = read("startup", 0).coerceIn(0, 2)
 
     val tileHeight get() = listOf(70, 87, 116)[height]

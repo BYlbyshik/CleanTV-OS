@@ -77,6 +77,7 @@ class MainActivity : Activity() {
     }
 
     override fun onCreate(state: Bundle?) {
+        if (HomeSettings(storage::getInt).mode in listOf(0, 2)) setTheme(R.style.Night)
         super.onCreate(state)
         look = HomeSettings(storage::getInt)
         page = state?.getInt("page", look.startup)?.coerceIn(0, 2) ?: look.startup
@@ -323,7 +324,7 @@ class MainActivity : Activity() {
         header.gap(5)
         header.addView(ImageView(this).apply { setImageResource(R.drawable.logo) }, px(38), px(38))
         header.gap(9)
-        header.addView(text("CleanTV", 23, true))
+        header.addView(text(getString(R.string.as_brand), 24, true))
         header.space()
         top = tabs.mapIndexed { i, title -> button(title) {
             page = i
@@ -696,34 +697,43 @@ class MainActivity : Activity() {
             }
         }
         fun select(label: Int, key: String, options: List<String>, index: Int,
-                   offset: Int = 0, help: Int = R.string.home_pick) {
+                   offset: Int = 0, help: Int = R.string.home_pick,
+                   order: List<Int> = options.indices.toList()) {
             val current = actions.size
-            val custom = key == "scene" && photo != null && storage.getBoolean("usePhoto", true)
+            val custom = key == look.sceneKey && photo != null && storage.getBoolean("usePhoto", true)
             actions += SheetRow(getString(label),
                 if (custom) getString(R.string.home_photo) else options[index]) {
-                val rows = options.mapIndexed { i, name ->
-                    val sample = if (key == "swatch") Palette(look.mode, i).accent else null
-                    SheetRow(name, sample = sample, marked = !custom && i == index) {
+                val rows = order.map { i ->
+                    val sample = when (key) {
+                        look.swatchKey -> Palette(look.mode, i).accent
+                        "mode" -> Palette(i, if (i == 3) 6 else 0).base
+                        else -> null
+                    }
+                    SheetRow(options[i], sample = sample, marked = !custom && i == index) {
                         storage.edit().apply {
                             putInt(key, i + offset)
-                            if (key == "scene") putBoolean("usePhoto", false)
+                            if (key == look.sceneKey) putBoolean("usePhoto", false)
                         }.apply()
                         layout()
                         resume(current)
                     }
                 }
-                sheet(getString(label), help, rows, index) { resume(current) }
+                sheet(getString(label), help, rows, order.indexOf(index)) { resume(current) }
             }
         }
         fun names(vararg labels: Int) = labels.map { getString(it) }
         val help = when (section) {
             R.string.home_style -> {
-                select(R.string.themes, "mode", names(R.string.dark, R.string.light, R.string.oled), look.mode)
-                select(R.string.accent, "swatch", names(R.string.mint, R.string.ice, R.string.rose,
-                    R.string.home_lilac, R.string.home_amber, R.string.home_lime), look.swatch)
+                select(R.string.themes, "mode", names(R.string.dark, R.string.light, R.string.oled,
+                    R.string.beige), look.mode, order = listOf(3, 0, 1, 2))
+                select(R.string.accent, look.swatchKey, names(R.string.mint, R.string.ice, R.string.rose,
+                    R.string.home_lilac, R.string.home_amber, R.string.home_lime, R.string.caramel,
+                    R.string.cocoa, R.string.clay, R.string.sage), look.swatch,
+                    order = if (palette.beige) listOf(6,7,8,9,0,1,2,3,4,5) else (0..9).toList())
                 if (!palette.oled) {
-                    select(R.string.home_scene, "scene", names(R.string.home_alps, R.string.home_aurora,
-                        R.string.home_dusk, R.string.home_waves, R.string.home_solid), look.scene)
+                    select(R.string.home_scene, look.sceneKey, names(R.string.home_alps, R.string.home_aurora,
+                        R.string.home_dusk, R.string.home_waves, R.string.home_solid, R.string.cat_hills), look.scene,
+                        order = if (palette.beige) listOf(5,0,1,2,3,4) else (0..5).toList())
                 }
                 action(R.string.wallpaper, R.drawable.home_look) {
                     open(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {

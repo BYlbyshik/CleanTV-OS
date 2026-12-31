@@ -1,4 +1,10 @@
 <resources>
+    <string name="beige">Beige</string>
+    <string name="caramel">Caramel</string>
+    <string name="cocoa">Cocoa</string>
+    <string name="clay">Terracotta</string>
+    <string name="sage">Sage</string>
+    <string name="cat_hills">Quiet evening</string>
     <string name="home_setup">Auto setup</string>
     <string name="home_invite">Set up your TV</string>
     <string name="home_invite_hint">Review options and choose what to change.</string>
@@ -46,7 +52,7 @@
     <string name="home_time_hint">Hide the top area for more room for apps.</string>
     <string name="home_grid_hint">Choose how applications appear on the home screen.</string>
     <string name="home_network">Network status</string>
-    <string name="home_direct">Make CleanTV yours</string>
+    <string name="home_direct">Make CatTV yours</string>
     <string name="home_start_hint">Use this tab at launch and when pressing Home.</string>
     <string name="home_licenses">Licenses and source</string>
     <string name="home_scroll">↑ ↓ to scroll     •     Back to return</string>

@@ -1,15 +1,15 @@
-CleanTV Launcher 0.3.0
+CatTV 0.3.0
 Copyright 2026–2027 CleanTV OS contributors
 
 Условия распространения
-CleanTV Launcher распространяется по GNU GPL версии 3 без гарантий.
+CatTV распространяется по GNU GPL версии 3 без гарантий.
 В состав приложения входит библиотека SPAKE2 под GNU LGPL версии 3.
 Разрешаются её замена, изменение и обратное проектирование для отладки
 таких изменений. Исходники и инструкции по сборке находятся в выпуске
 CleanTV OS и в launcher/DEPENDENCIES.md.
 
 Licensing and source
-CleanTV Launcher is free software under the GNU GPL version 3 only.
+CatTV is free software under the GNU GPL version 3 only.
 You may redistribute and modify it under that license. There is NO WARRANTY.
 This application uses the SPAKE2 library covered by GNU LGPL version 3.
 You may modify and replace the library and reverse engineer the combined

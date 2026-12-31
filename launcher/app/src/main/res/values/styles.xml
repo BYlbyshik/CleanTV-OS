@@ -1,5 +1,12 @@
 <resources>
-    <style name="Launcher" parent="android:style/Theme.Material.NoActionBar">
+    <style name="Launcher" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#F6EBD9</item>
+        <item name="android:colorAccent">#945027</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowDisablePreview">false</item>
+    </style>
+    <style name="Night" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">#0B1429</item>
         <item name="android:colorAccent">#81F4D6</item>
         <item name="android:windowFullscreen">true</item>

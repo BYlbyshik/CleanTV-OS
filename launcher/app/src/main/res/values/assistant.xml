@@ -3,9 +3,9 @@
     <string name="as_home">Startup and ADB</string>
     <string name="as_tuning">Animations</string>
     <string name="as_care">Background apps</string>
-    <string name="as_ready">CleanTV is the default Home app</string>
-    <string name="as_unassigned">CleanTV is not the default Home app</string>
-    <string name="as_startup">Select CleanTV for Home. Android can then open it at startup if supported by the TV. Waking from sleep may resume the previous input.</string>
+    <string name="as_ready">CatTV is the default Home app</string>
+    <string name="as_unassigned">CatTV is not the default Home app</string>
+    <string name="as_startup">Select CatTV for Home. Android can then open it at startup if supported by the TV. Waking from sleep may resume the previous input.</string>
     <string name="as_assign">Choose Home app</string>
     <string name="as_connect">Test ADB</string>
     <string name="as_dev">Developer options</string>
@@ -17,7 +17,7 @@
     <string name="as_pair_done">Paired. Enter the connection port and test ADB.</string>
     <string name="as_pair_err">Pairing failed. Check the code and port. The system must keep pairing open.</string>
     <string name="as_address">This TV only  ·  127.0.0.1</string>
-    <string name="as_about">ADB is optional for animations and background apps. Enable network debugging only on a trusted network and approve CleanTV. Home works without ADB.</string>
+    <string name="as_about">ADB is optional for animations and background apps. Enable network debugging only on a trusted network and approve CatTV. Home works without ADB.</string>
     <string name="as_hide">Turn debugging off after one-time setup. Automatic cleanup needs ADB on return to Home.</string>
     <string name="as_invalid">Use a port from 1024 to 65535 and a six-digit pairing code.</string>
     <string name="as_unavailable">This page is unavailable. Check your TV settings.</string>
@@ -26,13 +26,13 @@
     <string name="as_error">Could not verify ADB. Check debugging, port, owner profile and Android approval. Some TVs block local connections.</string>
     <string name="as_save">Save</string>
     <string name="as_limit">Choose up to 8 apps</string>
-    <string name="as_anim_note">Only system animation scales will change. CleanTV never increases a scale. Preview the changes first and cancel if needed.</string>
+    <string name="as_anim_note">Only system animation scales will change. CatTV never increases a scale. Preview the changes first and cancel if needed.</string>
     <string name="as_safe">Gentle</string>
     <string name="as_balanced">Balanced</string>
     <string name="as_maximum">No animations</string>
     <string name="as_preview">Review changes</string>
     <string name="as_restore">Restore animations</string>
-    <string name="as_backup">Original values are saved on this TV. Restore before changing profile, clearing app data or uninstalling CleanTV.</string>
+    <string name="as_backup">Original values are saved on this TV. Restore before changing profile, clearing app data or uninstalling CatTV.</string>
     <string name="as_apply">Back up and apply</string>
     <string name="as_undo">Restore</string>
     <string name="as_done">Verified changes · %1$d</string>
@@ -49,12 +49,12 @@
     <string name="as_mins">%1$d min</string>
     <string name="as_paused">Auto cleanup paused. Check ADB and enable it again.</string>
     <string name="as_care_note">Android may stop only selected background processes. Unsaved work may be lost. System apps and detected active services are skipped.</string>
-    <string name="as_care_confirm">On return to Home, CleanTV will ask Android via ADB to stop selected background apps. Apps may restart. Editing the list turns off automation.</string>
+    <string name="as_care_confirm">On return to Home, CatTV will ask Android via ADB to stop selected background apps. Apps may restart. Editing the list turns off automation.</string>
     <string name="as_care_on">Auto cleanup on</string>
     <string name="as_care_off">Auto cleanup off</string>
     <string name="as_list_note">Only user-installed launchable apps are listed. Back saves the selection.</string>
     <string name="as_empty">No eligible user-installed apps</string>
-    <string name="as_brand" translatable="false">CleanTV</string>
+    <string name="as_brand" translatable="false">CatTV</string>
     <string name="as_summary">Stopped %1$d  ·  Running %2$d  ·  Skipped %3$d</string>
     <string name="as_released">Stopped</string>
     <string name="as_running">Still running</string>

@@ -185,7 +185,7 @@ object CarePolicy {
                 """\bu0\s+org\.cleantv\.launcher/(?:org\.cleantv\.launcher)?\.(?:MainActivity|SetupActivity)\b"""
             )
             guard(resumed.isNotEmpty() && resumed.all { launcher.containsMatchIn(it) },
-                msg("CleanTV не на переднем плане", "CleanTV is not in the foreground"))
+                msg("CatTV не на переднем плане", "CatTV is not in the foreground"))
             val focus = state.lineSequence().map { it.trim() }.filter {
                 it.startsWith("mFocusedApp=") || it.startsWith("mCurrentFocus=")
             }

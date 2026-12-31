@@ -46,6 +46,7 @@ class SetupActivity : Activity() {
     private fun str(id: Int) = getString(id)
 
     override fun onCreate(state: Bundle?) {
+        if (!palette.light) setTheme(R.style.Night)
         super.onCreate(state)
         page = state?.getInt("page", 0)?.coerceIn(0, 2) ?: 0
         resources.displayMetrics.let { scale = min(it.widthPixels / 960f, it.heightPixels / 540f) }
@@ -143,7 +144,7 @@ class SetupActivity : Activity() {
 
     private fun render(message: String? = null, focus: Int = 0) {
         val frame = LinearLayout(this).apply {
-            background = Landscape(palette, scene = 3)
+            background = Landscape(palette, scene = if (palette.beige) 4 else 3)
             setPadding(px(44), px(33), px(44), px(32))
         }
         val menu = column()

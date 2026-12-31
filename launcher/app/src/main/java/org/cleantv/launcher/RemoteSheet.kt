@@ -114,7 +114,7 @@ internal class RemoteSheet(
         window.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
         window.setGravity(Gravity.END or Gravity.CENTER_VERTICAL)
         window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-        window.setDimAmount(.32f)
+        window.setDimAmount(if (palette.beige) .19f else .32f)
         window.decorView.systemUiVisibility = host.window.decorView.systemUiVisibility
         val body = column().apply {
             background = shape(mix(palette.base, palette.surface, .48f), px(23), px(1),

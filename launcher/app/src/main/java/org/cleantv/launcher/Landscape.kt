@@ -6,7 +6,8 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 internal class Palette(mode: Int, swatch: Int) {
-    val light = mode == 1
+    val beige = mode == 3
+    val light = mode == 1 || beige
     val oled = mode == 2
     private val tones = arrayOf(
         listOf("#7AF3D7", "#0A665D", "#064740", "#0B1A2C", "#215467", "#53C3BF"),
@@ -14,20 +15,25 @@ internal class Palette(mode: Int, swatch: Int) {
         listOf("#FFB0A3", "#9B302C", "#792437", "#211628", "#614057", "#E68373"),
         listOf("#D3BAFF", "#6F35AD", "#311456", "#171526", "#443B70", "#9574D0"),
         listOf("#FFCF79", "#874603", "#4A230B", "#211B1A", "#714731", "#E39751"),
-        listOf("#CCF585", "#416C14", "#22420C", "#111D20", "#385C48", "#8EC866")
-    )[swatch.coerceIn(0, 5)].map { Color.parseColor(it) }
+        listOf("#CCF585", "#416C14", "#22420C", "#111D20", "#385C48", "#8EC866"),
+        listOf("#F8CE97", "#945027", "#402512", "#251C1A", "#7E5142", "#EBAC72"),
+        listOf("#E7BFA6", "#694532", "#3A271C", "#221916", "#754C35", "#CA9674"),
+        listOf("#FFBCA6", "#A14932", "#451D15", "#281B19", "#834839", "#E49378"),
+        listOf("#CADDB4", "#4F643D", "#273421", "#1A211D", "#4D6752", "#A4BF98")
+    )[swatch.coerceIn(0, 9)].map { Color.parseColor(it) }
 
     val accent = tones[if (light) 1 else 0]
-    val onAccent = if (light) Color.WHITE else tones[2]
+    val onAccent = if (beige) Color.rgb(255,251,242) else if (light) Color.WHITE else tones[2]
     val base = when {
         oled -> Color.BLACK
+        beige -> Color.rgb(246, 235, 217)
         light -> Color.rgb(237, 244, 249)
         else -> tones[3]
     }
-    val text = if (light) Color.rgb(13, 30, 52) else Color.rgb(247, 252, 255)
+    val text = if (beige) Color.rgb(58, 38, 29) else if (light) Color.rgb(13, 30, 52) else Color.rgb(247, 252, 255)
     val quiet = mix(text, base, .24f)
-    val surface = if (light) Color.WHITE else mix(base, tones[4], .35f)
-    val picked = mix(surface, accent, .18f)
+    val surface = if (beige) Color.rgb(255, 249, 238) else if (light) Color.WHITE else mix(base, tones[4], .35f)
+    val picked = if (beige) mix(base, accent, .14f) else mix(surface, accent, .18f)
     val sky = if (light) mix(base, tones[5], .56f) else tones[4]
     val horizon = if (light) Color.WHITE else tones[5]
 }
@@ -72,6 +78,8 @@ internal class Landscape(private val palette: Palette, private val photo: Bitmap
             val dy = (540f - scale * photo.height) / 2f
             drawBitmap(photo, null, RectF(dx, dy, 960f - dx, 540f - dy), brush)
             drawColor((p.base and 0xffffff) or 0x66000000)
+        } else if (!p.oled && scene == 5) {
+            drawCatValley(p, brush)
         } else if (!p.oled && scene in 1..3) {
             val (bright, dark) = when (scene) {
                 1 -> mix(p.horizon, Color.rgb(81, 249, 196), .6f) to Color.rgb(54, 74, 145)

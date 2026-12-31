@@ -51,6 +51,7 @@ class PrivacyActivity : Activity() {
     }
 
     override fun onCreate(saved: Bundle?) {
+        if (!colors.light) setTheme(R.style.Night)
         super.onCreate(saved)
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
             View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
@@ -140,7 +141,7 @@ class PrivacyActivity : Activity() {
         val state = PrivacyShield.state
         val frame = LinearLayout(this).apply {
             setPadding(px(44), px(36), px(44), px(36))
-            background = Landscape(colors, scene = 3)
+            background = Landscape(colors, scene = if (colors.beige) 4 else 3)
         }
         val status = col().apply {
             setPadding(px(22), px(24), px(22), px(20))

@@ -23,8 +23,27 @@ class HomeSettingsTest {
         val style = settings("height" to -2, "columns" to 99, "swatch" to 10, "startup" to 42)
         assertEquals(70, style.tileHeight)
         assertEquals(7, style.columns)
-        assertEquals(5, style.swatch)
+        assertEquals(9, style.swatch)
         assertEquals(2, style.startup)
+    }
+
+    @Test fun beigeIsTheDefaultAndDarkStillUsesMintAndMountains() {
+        val fresh = settings("columns" to 4)
+        assertEquals(3, fresh.mode)
+        assertEquals(6, fresh.swatch)
+        assertEquals(5, fresh.scene)
+        val old = settings("mode" to 0, "beigeSwatch" to 7, "beigeScene" to 4)
+        assertEquals(0, old.mode)
+        assertEquals(0, old.swatch)
+        assertEquals(0, old.scene)
+    }
+
+    @Test fun priorCustomStyleIsRetainedAndCanBeSwitchedIndependently() {
+        assertEquals(0, settings("swatch" to 3).mode)
+        assertEquals(0, settings("scene" to 2).mode)
+        val beige = settings("mode" to 3, "swatch" to 4, "scene" to 1, "beigeSwatch" to 8, "beigeScene" to 2)
+        assertEquals(8, beige.swatch)
+        assertEquals(2, beige.scene)
     }
 
     @Test fun hideClockOrHideEntirePanel() {
