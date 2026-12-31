@@ -16,7 +16,6 @@
     <string name="as_code">6 digits</string>
     <string name="as_pair_done">Paired. Enter the connection port and test ADB.</string>
     <string name="as_pair_err">Pairing failed. Check the code and port. The system must keep pairing open.</string>
-    <string name="as_address">This TV only  ·  127.0.0.1</string>
     <string name="as_about">ADB is optional for animations and background apps. Enable network debugging only on a trusted network and approve CatTV. Home works without ADB.</string>
     <string name="as_hide">Turn debugging off after one-time setup. Automatic cleanup needs ADB on return to Home.</string>
     <string name="as_invalid">Use a port from 1024 to 65535 and a six-digit pairing code.</string>

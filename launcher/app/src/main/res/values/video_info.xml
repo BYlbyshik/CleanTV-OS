@@ -1,0 +1,18 @@
+<resources>
+    <string name="video_info">Video capabilities</string>
+    <string name="video_current">Current display mode</string>
+    <string name="video_ui">CatTV interface</string>
+    <string name="video_hdr">HDR in this mode</string>
+    <string name="video_modes">Display modes</string>
+    <string name="video_decoders">Video decoders</string>
+    <string name="video_reading">Reading the Android codec list…</string>
+    <string name="video_unknown">Unavailable</string>
+    <string name="video_empty">None reported</string>
+    <string name="video_partial">Some decoders could not be read.</string>
+    <string name="video_rate">%1$s Hz</string>
+    <string name="video_hw">Hardware</string>
+    <string name="video_sw">Software</string>
+    <string name="video_other">Acceleration unknown</string>
+    <string name="video_limits">Android reports the display mode and available decoders. Playback, HDR output and DRM have not been tested.</string>
+    <string name="video_keys">↑ ↓  Browse      Back  Exit</string>
+</resources>

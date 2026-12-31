@@ -63,6 +63,7 @@ class MainActivity : Activity() {
     private var moving: String? = null
     private var dialog: android.app.Dialog? = null
     private var controlToken = 0
+    private var returnToTool: Int? = null
     private var resumed = false
 
     private val packages = object : BroadcastReceiver() {
@@ -116,6 +117,10 @@ class MainActivity : Activity() {
         homeFocused = hasWindowFocus()
         network()
         AutoCare.onHome(this)
+        returnToTool?.let {
+            returnToTool = null
+            controls(ControlPage.EXTRAS, it)
+        }
         if (page == 2 && loaded) refreshSources()
     }
 
@@ -129,6 +134,7 @@ class MainActivity : Activity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        returnToTool = null
         if (intent.hasCategory(Intent.CATEGORY_HOME)) TvDiagnostics.event(this, "home_intent")
         consumed = -1
         controlToken++
@@ -345,7 +351,9 @@ class MainActivity : Activity() {
         header.gap(10)
         header.addView(button(R.string.tune, R.drawable.tune) { personalise() }, px(40), px(40))
         header.gap(10)
-        header.addView(button(R.string.ctl_title, R.drawable.settings) { controls() }, px(40), px(40))
+        val gear = button(R.string.ctl_title, R.drawable.settings) { controls() }
+        gear.setOnLongClickListener { controls(ControlPage.EXTRAS); true }
+        header.addView(gear, px(40), px(40))
         header.gap(5)
         root.addView(header, -1, px(46))
         hero = LinearLayout(this).apply {
@@ -627,9 +635,10 @@ class MainActivity : Activity() {
         return true
     }
 
-    private fun controls(target: ControlPage = ControlPage.MAIN) {
+    private fun controls(target: ControlPage = ControlPage.MAIN, position: Int = 0) {
         val token = ++controlToken
-        val panel = TvControls(this, ::controlSheet, { open(it) }, ::controls, { personalise() })
+        val panel = TvControls(this, ::controlSheet, { open(it) }, { controls(it) }, { personalise() },
+            { intent, row -> open(intent, FIRST_TOOL + row) })
         val waiting = Runnable {
             if (resumed && token == controlToken && !isDestroyed) notify(R.string.ctl_loading)
         }
@@ -641,7 +650,7 @@ class MainActivity : Activity() {
                 view.removeCallbacks(waiting)
                 if (token != controlToken || !resumed || isFinishing || isDestroyed || dialog?.isShowing == true)
                     return@runOnUiThread
-                if (loaded) panel.show(target) else notify(R.string.unavailable)
+                if (loaded) panel.show(target, position) else notify(R.string.unavailable)
             }
         }
     }
@@ -852,6 +861,10 @@ class MainActivity : Activity() {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode in FIRST_TOOL until FIRST_TOOL + 4) {
+            returnToTool = requestCode - FIRST_TOOL
+            return
+        }
         if (requestCode != PICK_PICTURE || resultCode != RESULT_OK) return
         val uri = data?.data ?: return
         worker.execute {
@@ -881,5 +894,6 @@ class MainActivity : Activity() {
 
     companion object {
         const val PICK_PICTURE = 1
+        private const val FIRST_TOOL = 10
     }
 }

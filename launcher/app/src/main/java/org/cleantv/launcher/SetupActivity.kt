@@ -351,11 +351,9 @@ class SetupActivity : Activity() {
                 else -> R.string.boot_enable
             }) { _, _ ->
                 if (needGrant) overlaySettings(true)
-                else try {
-                    BootHome.setEnabled(this, !enabled)
+                else task({ BootHome.setEnabled(applicationContext, !enabled) },
+                    R.string.as_unavailable, R.string.boot_saving) {
                     render(if (enabled) str(R.string.boot_disabled) else str(R.string.boot_enabled))
-                } catch (_: RuntimeException) {
-                    render(str(R.string.as_unavailable))
                 }
             })
     }
@@ -376,14 +374,18 @@ class SetupActivity : Activity() {
                         }) { cmd ->
                             if (HomeAdb.allowsWrite(cmd) && !focused) throw IOException("Left setup")
                             shell(cmd)
+                        }.let { result ->
+                            val restored = restore && result in setOf(HomeAdb.Result.RESTORED, HomeAdb.Result.ALREADY) &&
+                                resolvedHome().component == backup
+                            val bootOff = !restored || !BootHome.enabled(this) ||
+                                runCatching { BootHome.setEnabled(this, false) }.isSuccess
+                            result to bootOff
                         }
                     }
-                }) { result ->
+                }) { (result, bootOff) ->
                     val actual = resolvedHome()
                     val expected = if (restore) actual.component == backup else actual.ours
                     val verified = expected && result in setOf(HomeAdb.Result.APPLIED, HomeAdb.Result.RESTORED, HomeAdb.Result.ALREADY)
-                    val bootOff = !verified || !restore || !BootHome.enabled(this) ||
-                        runCatching { BootHome.setEnabled(this, false) }.isSuccess
                     TvDiagnostics.event(this, when {
                         !verified -> "adb_home_failed"
                         restore -> "adb_home_restored"
@@ -609,10 +611,11 @@ class SetupActivity : Activity() {
         }
     }
 
-    private fun <T> task(work: () -> T, error: Int = R.string.as_error, success: (T) -> Unit) {
+    private fun <T> task(work: () -> T, error: Int = R.string.as_error, progress: Int = R.string.as_working,
+                         success: (T) -> Unit) {
         if (busy) return
         busy = true
-        aside.text = str(R.string.as_working)
+        aside.text = str(progress)
         fun finishTask(result: () -> Unit) = runOnUiThread {
             if (!isDestroyed && !isFinishing) {
                 busy = false
@@ -626,7 +629,7 @@ class SetupActivity : Activity() {
             } catch (e: SelfTune.Failure) {
                 finishTask { render(e.message ?: str(error)) }
             } catch (_: Exception) {
-                TvDiagnostics.event(applicationContext, "adb_error")
+                TvDiagnostics.event(applicationContext, if (progress == R.string.boot_saving) "boot_error" else "adb_error")
                 finishTask { render(str(error)) }
             } catch (_: LinkageError) {
                 finishTask { render(str(error)) }

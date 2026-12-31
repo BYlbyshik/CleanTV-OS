@@ -15,7 +15,7 @@ import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
 
-internal enum class ControlPage { MAIN, INPUTS, AUDIO, SETTINGS }
+internal enum class ControlPage { MAIN, INPUTS, AUDIO, SETTINGS, EXTRAS }
 
 internal data class ControlView(
     val title: String, val hint: String, val rows: List<SheetRow>,
@@ -40,7 +40,8 @@ internal class TvControls(
     private val display: (ControlView) -> Unit,
     private val open: (Intent) -> Unit,
     private val refresh: (ControlPage) -> Unit,
-    private val personalise: () -> Unit
+    private val personalise: () -> Unit,
+    private val launchTool: (Intent, Int) -> Unit
 ) {
     private val screens = linkedMapOf<Int, Intent>()
     private var sources = emptyList<Entry>()
@@ -79,6 +80,13 @@ internal class TvControls(
         resolve(R.string.ctl_cast, Settings.ACTION_CAST_SETTINGS)
         resolve(R.string.applications, Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS, Settings.ACTION_APPLICATION_SETTINGS)
         resolve(R.string.ctl_time, Settings.ACTION_DATE_SETTINGS)
+        resolve(R.string.extra_saver, Settings.ACTION_DREAM_SETTINGS)
+        resolve(R.string.extra_captions, Settings.ACTION_CAPTIONING_SETTINGS)
+        resolve(R.string.extra_access, Settings.ACTION_ACCESSIBILITY_SETTINGS)
+        resolve(R.string.extra_keyboard, Settings.ACTION_INPUT_METHOD_SETTINGS)
+        resolve(R.string.extra_storage, Settings.ACTION_INTERNAL_STORAGE_SETTINGS)
+        resolve(R.string.extra_info, Settings.ACTION_DEVICE_INFO_SETTINGS)
+        resolve(R.string.as_dev, Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)
         // The exported AOSP TvSettings activity has no implicit intent filter.
         val inputs = ComponentName("com.android.tv.settings", "com.android.tv.settings.system.InputsActivity")
         val activity = runCatching { host.packageManager.getActivityInfo(inputs, 0) }.getOrNull()
@@ -92,6 +100,7 @@ internal class TvControls(
             ControlPage.INPUTS -> inputs()
             ControlPage.AUDIO -> audio(selected)
             ControlPage.SETTINGS -> settings()
+            ControlPage.EXTRAS -> extras(selected)
             ControlPage.MAIN -> main(selected)
         }
     }
@@ -113,13 +122,15 @@ internal class TvControls(
         }
         route(R.string.ctl_sources, R.drawable.ctl_hdmi, R.string.ctl_input_summary, sources.size) { inputs() }
         route(R.string.ctl_sound, R.drawable.ctl_speaker, R.string.ctl_audio_summary, outputs.size) { audio() }
-        if (screens.isNotEmpty()) {
+        if (settingsAvailable) {
             route(R.string.ctl_settings, R.drawable.settings, R.string.ctl_system_help, null) { settings() }
         }
         rows += SheetRow(text(R.string.ctl_privacy),
             if (PrivacyShield.state.active) text(R.string.ctl_active) else null, R.drawable.ctl_shield) {
             open(Intent(host, PrivacyActivity::class.java))
         }
+        rows += SheetRow(text(R.string.extra_title), icon = R.drawable.home_magic,
+            summary = text(R.string.extra_hint)) { extras() }
         rows += SheetRow(text(R.string.tune), icon = R.drawable.tune,
             summary = text(R.string.ctl_profile_hint)) { personalise() }
         rows.setting(R.string.ctl_all_settings, R.drawable.home_place)
@@ -139,6 +150,36 @@ internal class TvControls(
         rows += reload(ControlPage.INPUTS)
         val help = if (sources.isEmpty()) R.string.ctl_no_sources else R.string.ctl_sources_help
         display(ControlView(text(R.string.ctl_sources), text(help), rows) { main(0) })
+    }
+
+    private val settingsAvailable get() = listOf(
+        R.string.ctl_all_settings, R.string.ctl_picture, R.string.ctl_sound_settings,
+        R.string.ctl_inputs_setup, R.string.ctl_wireless, R.string.wifi, R.string.ctl_bt,
+        R.string.ctl_cast, R.string.applications, R.string.ctl_time, R.string.ctl_volume
+    ).any { it in screens }
+
+    private fun extras(position: Int = 0) {
+        val rows = mutableListOf<SheetRow>()
+        fun tool(id: Int, icon: Int, activity: Class<*>, hint: Int? = null) {
+            val index = rows.size
+            rows += SheetRow(text(id), icon = icon, summary = hint?.let { text(it) }) {
+                launchTool(Intent(host, activity), index)
+            }
+        }
+        tool(R.string.remote_test, R.drawable.input, RemoteTestActivity::class.java)
+        tool(R.string.panel_title, R.drawable.home_look, PanelTestActivity::class.java, R.string.panel_hint)
+        tool(R.string.video_info, R.drawable.tv, VideoInfoActivity::class.java)
+        tool(R.string.diag_title, R.drawable.ctl_refresh, DiagnosticsActivity::class.java)
+        rows.setting(R.string.extra_saver, R.drawable.home_clock)
+        rows.setting(R.string.extra_captions, R.drawable.tv)
+        rows.setting(R.string.extra_access, R.drawable.tune)
+        rows.setting(R.string.extra_keyboard, R.drawable.input)
+        rows.setting(R.string.extra_storage, R.drawable.grid)
+        rows.setting(R.string.extra_info, R.drawable.settings)
+        rows.setting(R.string.as_dev, R.drawable.settings)
+        display(ControlView(text(R.string.extra_title), text(R.string.extra_intro), rows, position) {
+            main(if (settingsAvailable) 4 else 3)
+        })
     }
 
     private fun settings() {

@@ -1,0 +1,18 @@
+<resources>
+    <string name="video_info">Возможности видео</string>
+    <string name="video_current">Текущий режим экрана</string>
+    <string name="video_ui">Интерфейс CatTV</string>
+    <string name="video_hdr">HDR в этом режиме</string>
+    <string name="video_modes">Режимы экрана</string>
+    <string name="video_decoders">Видеодекодеры</string>
+    <string name="video_reading">Читаем список кодеков Android…</string>
+    <string name="video_unknown">Нет данных</string>
+    <string name="video_empty">Android не указал</string>
+    <string name="video_partial">Часть декодеров прочитать не удалось.</string>
+    <string name="video_rate">%1$s Гц</string>
+    <string name="video_hw">Аппаратный</string>
+    <string name="video_sw">Программный</string>
+    <string name="video_other">Тип ускорения неизвестен</string>
+    <string name="video_limits">Режим экрана и список декодеров сообщает Android. Воспроизведение, вывод HDR и DRM не проверялись.</string>
+    <string name="video_keys">↑ ↓  Список      Назад  Выход</string>
+</resources>

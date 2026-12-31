@@ -1,0 +1,28 @@
+<resources>
+    <string name="remote_test">Проверка пульта</string>
+    <string name="remote_exit">←   Назад в меню</string>
+    <string name="remote_hint">Нажмите кнопку пульта. Некоторые кнопки обрабатывает сам телевизор. «Назад» завершает тест. Буквы и цифры пропускаются. Нажатия не сохраняются.</string>
+    <string name="remote_code">Код Android</string>
+    <string name="remote_scan">Скан-код</string>
+    <string name="remote_duration">Длительность</string>
+    <string name="remote_repeats">Повторы</string>
+    <string name="remote_empty">—</string>
+    <string name="remote_ms">%1$d мс</string>
+    <string name="remote_wait">Ожидание сигнала</string>
+    <string name="remote_press">Нажмите кнопку</string>
+    <string name="remote_cancel">Нажатие отменено</string>
+    <string name="remote_down">Кнопка нажата</string>
+    <string name="remote_hold">Удержание</string>
+    <string name="remote_up">Кнопка отпущена</string>
+    <string name="remote_arrow_up">Вверх</string>
+    <string name="remote_arrow_down">Вниз</string>
+    <string name="remote_arrow_left">Влево</string>
+    <string name="remote_arrow_right">Вправо</string>
+    <string name="remote_ok">OK</string>
+    <string name="remote_volume">Громкость</string>
+    <string name="remote_channel">Канал</string>
+    <string name="remote_media">Воспроизведение</string>
+    <string name="remote_menu">Меню и информация</string>
+    <string name="remote_tv">ТВ и входы</string>
+    <string name="remote_colour">Цветная кнопка</string>
+</resources>

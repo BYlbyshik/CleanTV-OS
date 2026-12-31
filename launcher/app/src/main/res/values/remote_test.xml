@@ -1,0 +1,28 @@
+<resources>
+    <string name="remote_test">Remote control test</string>
+    <string name="remote_exit">←   Back to menu</string>
+    <string name="remote_hint">Press a remote button. Android may handle some keys itself. Back exits the test. Text and numbers are ignored. Nothing is saved.</string>
+    <string name="remote_code">Android key code</string>
+    <string name="remote_scan">Scan code</string>
+    <string name="remote_duration">Duration</string>
+    <string name="remote_repeats">Repeats</string>
+    <string name="remote_empty">—</string>
+    <string name="remote_ms">%1$d ms</string>
+    <string name="remote_wait">Waiting for input</string>
+    <string name="remote_press">Press a button</string>
+    <string name="remote_cancel">Cancelled</string>
+    <string name="remote_down">Pressed</string>
+    <string name="remote_hold">Held down</string>
+    <string name="remote_up">Released</string>
+    <string name="remote_arrow_up">Up</string>
+    <string name="remote_arrow_down">Down</string>
+    <string name="remote_arrow_left">Left</string>
+    <string name="remote_arrow_right">Right</string>
+    <string name="remote_ok">OK</string>
+    <string name="remote_volume">Volume</string>
+    <string name="remote_channel">Channel</string>
+    <string name="remote_media">Playback</string>
+    <string name="remote_menu">Menu and information</string>
+    <string name="remote_tv">TV and inputs</string>
+    <string name="remote_colour">Colour button</string>
+</resources>

@@ -1,0 +1,24 @@
+<resources>
+    <string name="boot_saving">Saving boot preference…</string>
+    <string name="extra_title">Hidden features</string>
+    <string name="extra_hint">Hold OK on the gear to open directly</string>
+    <string name="extra_intro">CatTV tests and available Android settings. Options depend on your firmware.</string>
+    <string name="extra_saver">Screen saver</string>
+    <string name="extra_captions">System captions</string>
+    <string name="extra_access">Accessibility</string>
+    <string name="extra_keyboard">Keyboard and input methods</string>
+    <string name="extra_storage">Internal storage</string>
+    <string name="extra_info">About this device</string>
+    <string name="panel_title">Display test</string>
+    <string name="panel_hint">Pixels, uniformity and grayscale</string>
+    <string name="panel_keys">← →  Pattern        OK  Guide        Back  Exit</string>
+    <string name="panel_gray">Gray</string>
+    <string name="panel_dark">Dark gray</string>
+    <string name="panel_black">Black</string>
+    <string name="panel_white">White</string>
+    <string name="panel_red">Red</string>
+    <string name="panel_green">Green</string>
+    <string name="panel_blue">Blue</string>
+    <string name="panel_steps">Grayscale</string>
+    <string name="panel_bars">Color bars</string>
+</resources>

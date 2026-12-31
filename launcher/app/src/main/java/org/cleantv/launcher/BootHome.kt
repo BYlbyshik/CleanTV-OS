@@ -42,9 +42,12 @@ class BootHome : BroadcastReceiver() {
 
         fun setEnabled(context: Context, enable: Boolean) {
             require(!enable || !permissionNeeded(context))
+            // A TV may be restarted immediately after the user confirms this choice.
+            val flags = PackageManager.DONT_KILL_APP or
+                (if (Build.VERSION.SDK_INT >= 30) PackageManager.SYNCHRONOUS else 0)
             context.packageManager.setComponentEnabledSetting(component(context),
                 if (enable) PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-                else PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, PackageManager.DONT_KILL_APP)
+                else PackageManager.COMPONENT_ENABLED_STATE_DEFAULT, flags)
             check(enabled(context) == enable)
         }
     }

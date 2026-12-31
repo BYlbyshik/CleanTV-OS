@@ -1,0 +1,24 @@
+<resources>
+    <string name="boot_saving">Сохраняю настройку запуска…</string>
+    <string name="extra_title">Скрытые функции</string>
+    <string name="extra_hint">Зажмите ОК на шестерёнке для быстрого входа</string>
+    <string name="extra_intro">Тесты CatTV и доступные разделы Android. Список зависит от прошивки.</string>
+    <string name="extra_saver">Заставка и режим ожидания</string>
+    <string name="extra_captions">Системные субтитры</string>
+    <string name="extra_access">Специальные возможности</string>
+    <string name="extra_keyboard">Клавиатура и способы ввода</string>
+    <string name="extra_storage">Внутренняя память</string>
+    <string name="extra_info">Об устройстве</string>
+    <string name="panel_title">Проверка экрана</string>
+    <string name="panel_hint">Пиксели, равномерность и градации серого</string>
+    <string name="panel_keys">← →  Цвет и шкала        OK  Подсказка        Назад  Выход</string>
+    <string name="panel_gray">Серый</string>
+    <string name="panel_dark">Тёмно-серый</string>
+    <string name="panel_black">Чёрный</string>
+    <string name="panel_white">Белый</string>
+    <string name="panel_red">Красный</string>
+    <string name="panel_green">Зелёный</string>
+    <string name="panel_blue">Синий</string>
+    <string name="panel_steps">Шкала серого</string>
+    <string name="panel_bars">Цветовые полосы</string>
+</resources>
