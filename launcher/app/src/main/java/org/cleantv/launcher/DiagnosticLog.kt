@@ -21,6 +21,8 @@ internal object DiagnosticLog {
         "home_return_error",
         "shortcut_received",
         "shortcut_request",
+        "fast_request",
+        "fast_unavailable",
         "quiet_applied",
         "quiet_restored",
         "quiet_unconfirmed",

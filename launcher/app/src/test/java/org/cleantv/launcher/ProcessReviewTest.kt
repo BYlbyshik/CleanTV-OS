@@ -32,7 +32,7 @@ class ProcessReviewTest {
     }
     @Test fun separateReviewFromSelectableUsers() {
         val rows = snapshot().rows
-        assertEquals(3, rows.size)
+        assertEquals(4, rows.size)
         assertEquals(ProcessReview.Kind.REPORTING, rows.first().kind)
         assertEquals(4800L, rows[1].kib)
         assertEquals(ProcessReview.Kind.USER, rows[1].kind)
@@ -46,6 +46,26 @@ class ProcessReviewTest {
         }
         assertEquals(1, result.rows.size)
         assertFalse(result.matched)
+    }
+
+    @Test fun keepsTheTwoPlansSeparateEvenWhenSortedByMemory() {
+        val snap = snapshot()
+        val apps = ProcessReview.xiaomiApps
+        val reports = ProcessReview.reportingApps
+        assertTrue(ProcessReview.offers(snap, apps) { false })
+        assertFalse(ProcessReview.offers(snap, reports) { false })
+        val all = snap.copy(rows = snap.rows.reversed() +
+            ProcessReview.Row(reports.first(), ProcessReview.Kind.SUGGESTIONS, 42))
+        assertTrue(ProcessReview.offers(all, reports) { false })
+        assertTrue(ProcessReview.offers(all, apps) { false })
+        assertFalse(ProcessReview.offers(all, listOf(apps.first(), reports.last())) { false })
+        assertFalse(ProcessReview.offers(all, apps) { it == apps.last() })
+        assertFalse(ProcessReview.offers(all.copy(matched = false), apps) { false })
+        assertFalse(ProcessReview.offers(all.copy(rows = all.rows.map {
+            if (it.id == apps.first()) it.copy(kind = ProcessReview.Kind.USER) else it
+        }), apps) { false })
+        assertTrue(ProcessReview.restorable.all(SystemQuiet::supports))
+        assertFalse("com.mitv.tvhome.michannel" in apps + reports)
     }
     @Test fun invalidStatsStayUnknown() {
         for (bad in listOf("permission denied", sample + "\n1 70 bad", sample + "\ntruncated", sample.replace("init", "bad"))) {

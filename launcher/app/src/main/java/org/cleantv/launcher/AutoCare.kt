@@ -14,7 +14,7 @@ internal class SetupStore(context: Context) {
         set(value) {
             require(value in 1024..65535)
             if (value != port) prefs.edit().putInt("port", value).putBoolean("auto", false)
-                .remove("paused").apply()
+                .remove("paused").remove(FastHome.KEY).apply()
         }
     var selected: Set<String>
         get() = prefs.getStringSet("selected", emptySet()).orEmpty().toSet()

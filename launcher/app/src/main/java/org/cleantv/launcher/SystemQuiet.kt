@@ -18,9 +18,18 @@ internal object SystemQuiet {
     private const val UIDS = "pm list packages -U --user 0"
     private const val HOMES =
         "cmd package query-activities --components --user 0 -a android.intent.action.MAIN -c android.intent.category.HOME"
+    private const val ACTIVE_HOME =
+        "cmd package resolve-activity --components --user 0 -a android.intent.action.MAIN -c android.intent.category.HOME -c android.intent.category.DEFAULT"
+    // MATCH_DISABLED_COMPONENTS (0x200) includes dormant tuner/input services too.
+    private const val INPUTS =
+        "cmd package query-services --components --query-flags 0x200 --user 0 -a android.media.tv.TvInputService"
     private const val ACCESSIBILITY = "settings get secure enabled_accessibility_services"
     private const val SELF = "org.cleantv.launcher"
-    private val targets = setOf("com.google.android.tvrecommendations", "com.miui.tv.analytics")
+    private const val FACTORY_HOME = "com.google.android.tvlauncher"
+    // The channel provider is a separate owner choice, never an implied dependency.
+    private val xiaomiTv = setOf("com.mitv.tvhome.atv", "com.mitv.tvhome.mitvplus",
+        "com.mitv.tvhome.michannel")
+    private val targets = setOf("com.google.android.tvrecommendations", "com.miui.tv.analytics") + xiaomiTv
     private val settings = listOf("settings get secure default_input_method",
         "settings get secure enabled_input_methods", ACCESSIBILITY, "settings get secure always_on_vpn_app")
 
@@ -35,7 +44,7 @@ internal object SystemQuiet {
     private fun effective(pkg: String, disabled: Boolean) =
         "pm list packages -s ${if (disabled) "-d" else "-e"} --user 0 $pkg"
 
-    private val reads = setOf(OWNER, MODEL, API, RELEASE, ID, DISPLAY, UIDS, HOMES) + settings +
+    private val reads = setOf(OWNER, MODEL, API, RELEASE, ID, DISPLAY, UIDS, HOMES, ACTIVE_HOME, INPUTS) + settings +
         targets.flatMap { listOf("dumpsys package $it", effective(it, false), effective(it, true)) }
     private val writes = targets.flatMap { pkg -> State.entries.map { it.write(pkg) } }.toSet()
     private val pending = ThreadLocal<String>()
@@ -45,6 +54,7 @@ internal object SystemQuiet {
 
     private val errors = Regex("""(?im)permission deni(?:ed|al)|securityexception|unknown (?:option|command)|dump timed out|truncated|^\s*(?:error:|failure \[|exception occurred)""")
     private val uidRow = Regex("""package:([A-Za-z0-9_.]+) uid:([0-9]+)""")
+    private val packageRow = Regex("""package:([A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+)""")
     // AOSP 11 prints userId alone. Accept only the known legacy numeric gids suffix.
     private val appId = Regex("""(?:userId|appId)=(\d+)(?:\s+gids=(?:null|\[\s*(?:\d+(?:,\s*\d+)*)?\s*\]))?""")
     private val component = Regex("""([A-Za-z0-9_.]+)/[A-Za-z0-9_.$]+""")
@@ -66,7 +76,7 @@ internal object SystemQuiet {
         fun record(written: Boolean) = "q1|$BUILD|$pkg|$uid|$version|${state.code}|${if (written) "written" else "planned"}"
     }
 
-    private class Reader(val shell: (String) -> String, val pkg: String) {
+    private class Reader(val shell: (String) -> String, val pkg: String, val restore: Boolean) {
         fun read(cmd: String): String {
             require(cmd in reads)
             // Removing the final accessibility service can leave a present, empty setting.
@@ -98,11 +108,23 @@ internal object SystemQuiet {
             return uid
         }
 
+        private fun components(cmd: String) = read(cmd).lineSequence().map { line ->
+            requireNotNull(component.matchEntire(line.trim())).value
+        }.toList()
+
         private fun protectRoles() {
-            val homes = read(HOMES).lineSequence().map {
-                requireNotNull(component.matchEntire(it.trim())).groupValues[1]
-            }.toSet()
+            val candidates = components(HOMES)
+            val homes = candidates.map { it.substringBefore('/') }
             require(SELF in homes && pkg !in homes)
+            if (pkg in xiaomiTv && !restore) {
+                // PatchWall and Xiaomi TV+ vary by firmware. Require a working, separate
+                // Home route and a readable TV input inventory before disabling either.
+                // A later change of launcher must not strand a recorded restoration.
+                val home = components(ACTIVE_HOME).single()
+                require(FACTORY_HOME in homes && home in candidates &&
+                    home.substringBefore('/') in setOf(SELF, FACTORY_HOME))
+                require(components(INPUTS).none { it.substringBefore('/') == pkg })
+            }
             for (cmd in settings) {
                 val value = read(cmd)
                 if (value == "null" || value.isEmpty()) continue
@@ -150,8 +172,12 @@ internal object SystemQuiet {
             if (state == State.DISABLED) {
                 require(shellCaller.matches(callers.single()))
             } else require(callers.isEmpty())
-            // A default-disabled manifest also has enabled=0. Never turn it on by accident.
-            require(read(effective(pkg, state == State.DISABLED)) == "package:$pkg")
+            // A default-disabled manifest also has enabled=0. Android 11's pm package filter
+            // matches substrings, so a similarly named companion is not evidence either way.
+            val matches = read(effective(pkg, state == State.DISABLED)).lineSequence().map {
+                requireNotNull(packageRow.matchEntire(it.trim())).groupValues[1]
+            }.toList()
+            require(matches.count { it == pkg } == 1 && matches.all { pkg in it })
             protectRoles()
             owner()
             return Snapshot(pkg, uid, version, state)
@@ -163,7 +189,7 @@ internal object SystemQuiet {
                shell: (String) -> String): Result {
         if (!supports(pkg)) return Result.UNSUPPORTED
         if (restore != (backup != null)) return Result.CONFLICT
-        val reader = Reader(shell, pkg)
+        val reader = Reader(shell, pkg, restore)
         var attempted = false
         try {
             reader.profile()

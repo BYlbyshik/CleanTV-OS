@@ -19,6 +19,7 @@ internal object LocalCommands {
 
     fun allowed(cmd: String): Boolean {
         if (cmd in fixed || HomeAdb.allowsWrite(cmd) || SystemQuiet.allowed(cmd)) return true
+        if (cmd == FastHomePolicy.START) return FastHomePolicy.allows(cmd)
         for (prefix in listOf("dumpsys package ", "am kill --user 0 ")) {
             if (cmd.startsWith(prefix)) {
                 val name = cmd.removePrefix(prefix)

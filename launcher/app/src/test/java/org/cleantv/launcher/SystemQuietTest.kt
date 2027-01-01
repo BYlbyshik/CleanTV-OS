@@ -9,9 +9,19 @@ import org.junit.Test
 class SystemQuietTest {
     private val analytics = "com.miui.tv.analytics"
     private val suggestions = "com.google.android.tvrecommendations"
+    private val patchWall = "com.mitv.tvhome.atv"
+    private val tvPlus = "com.mitv.tvhome.mitvplus"
+    private val channels = "com.mitv.tvhome.michannel"
+    private val televisionApps = listOf(patchWall, tvPlus, channels)
+    private val allTargets = listOf(analytics, suggestions) + televisionApps
     private val build = "RTT2.211214.001.1065"
     private val uids = "pm list packages -U --user 0"
     private val homes = "cmd package query-activities --components --user 0 -a android.intent.action.MAIN -c android.intent.category.HOME"
+    private val activeHome = "cmd package resolve-activity --components --user 0 -a android.intent.action.MAIN -c android.intent.category.HOME -c android.intent.category.DEFAULT"
+    private val inputs = "cmd package query-services --components --query-flags 0x200 --user 0 -a android.media.tv.TvInputService"
+    private val factory = "com.google.android.tvlauncher/.MainActivity"
+    private val self = "org.cleantv.launcher/.MainActivity"
+    private val tuner = "com.mediatek.wwtv.tvinput/.TunerService"
 
     private inner class Session(val pkg: String = analytics, var state: Int = 0) {
         val answers = mutableMapOf(
@@ -22,7 +32,9 @@ class SystemQuietTest {
             "getprop ro.build.id" to build,
             "getprop ro.build.display.id" to "$build release-keys",
             uids to "package:android uid:1000\npackage:org.cleantv.launcher uid:10123\npackage:$pkg uid:10099",
-            homes to "org.cleantv.launcher/.MainActivity\ncom.android.tvlauncher/.Home",
+            homes to "$self\n$factory",
+            activeHome to self,
+            inputs to "$tuner\ncom.mediatek.wwtv.tvinput/.HdmiService",
             "settings get secure default_input_method" to "com.android.ime/.Service",
             "settings get secure enabled_input_methods" to "com.android.ime/.Service;0;-24",
             "settings get secure enabled_accessibility_services" to "null",
@@ -59,7 +71,7 @@ class SystemQuietTest {
             assertTrue(cmd, SystemQuiet.allowsWrite(cmd))
             assertNotNull(backup)
             for (method in listOf("disable-user", "enable", "default-state")) {
-                for (id in listOf(analytics, suggestions)) {
+                for (id in allTargets) {
                     val test = "pm $method --user 0 $id"
                     assertEquals(test, cmd == test, SystemQuiet.allowed(test))
                 }
@@ -83,7 +95,7 @@ class SystemQuietTest {
     }
 
     @Test fun exactOwnerChoiceAndSeparateRollbackForDefaultAndEnabled() {
-        for (pkg in listOf(analytics, suggestions)) for (before in listOf(0, 1)) {
+        for (pkg in allTargets) for (before in listOf(0, 1)) {
             val s = Session(pkg, before)
             assertEquals(Result.APPLIED, s.run())
             assertEquals(3, s.state)
@@ -102,7 +114,10 @@ class SystemQuietTest {
 
     @Test fun noArbitraryPackageOrTransportWrites() {
         for (id in listOf("android", "com.google.android.tvlauncher", "org.cleantv.launcher",
-            "$analytics.test", "$analytics; reboot", "$suggestions\n", "com.mitv.tvhome.atv")) {
+            "$analytics.test", "$analytics; reboot", "$suggestions\n", "$channels.extra",
+            "com.mediatek.wwtv.tvcenter", "com.mediatek.wwtv.tvinput", "mitv.service",
+            "com.mi.bluetooth", "com.mediatek.hotkey.dispatcher", "com.google.android.tv.remote.service",
+            "com.xiaomi.mitv.updateservice", "$patchWall.extra", "$tvPlus/.Player", "$tvPlus ")) {
             assertFalse(SystemQuiet.supports(id))
             assertEquals(Result.UNSUPPORTED, SystemQuiet.change(id, false, null, { fail() }) {
                 throw AssertionError(it)
@@ -111,6 +126,111 @@ class SystemQuietTest {
         for (cmd in listOf("pm disable-user --user 0 $analytics", "pm enable --user 0 $suggestions",
             "pm default-state --user 0 $analytics", "dumpsys package android", "$uids; reboot",
             "pm disable-user --user 10 $analytics", "getprop")) assertFalse(SystemQuiet.allowed(cmd))
+    }
+
+    @Test fun preservesWrittenAndUnconfirmedRecordsFromVersion033() {
+        for (pkg in listOf(analytics, suggestions)) for (code in 0..1) {
+            val s = Session(pkg, 3)
+            s.answers.remove(activeHome)
+            s.answers.remove(inputs)
+            val record = "q1|$build|$pkg|10099|42|$code|"
+            s.backup = record + "planned"
+            assertEquals(Result.CONFLICT, s.run(true))
+            assertTrue(s.writes.isEmpty())
+            s.backup = record + "written"
+            assertEquals(Result.RESTORED, s.run(true))
+            assertEquals(code, s.state)
+            assertNull(s.backup)
+        }
+    }
+
+    @Test fun protectEveryHomeCandidateEvenIfAnotherLauncherIsDefault() {
+        for (pkg in televisionApps) {
+            for ((cmd, bad) in listOf(homes to "$self\n$factory\n$pkg/.Home",
+                homes to self, activeHome to "$pkg/.Home", activeHome to "No activity found",
+                activeHome to "android/com.android.internal.app.ResolverActivity",
+                activeHome to "$self\n$factory", activeHome to "com.other.launcher/.Main",
+                activeHome to "com.google.android.tvlauncher/.DifferentActivity")) {
+                val s = Session(pkg)
+                s.answers[cmd] = bad
+                assertEquals(bad, Result.UNSUPPORTED, s.run())
+                assertTrue(s.saves.isEmpty())
+                assertTrue(s.writes.isEmpty())
+            }
+        }
+    }
+
+    @Test fun tunerInputServiceAndMissingRoleEvidenceBlockBothNewTargets() {
+        for (pkg in televisionApps) {
+            for (bad in listOf("$tuner\n$pkg/.TvInputService", "No services found", "Permission Denial",
+                "Unknown option: --query-flags", "$tuner\ntruncated", "")) {
+                val s = Session(pkg)
+                s.answers[inputs] = bad
+                assertEquals(bad, Result.UNSUPPORTED, s.run())
+                assertTrue(s.writes.isEmpty())
+            }
+            for (role in listOf("android.permission.BIND_TV_INPUT", "android.media.tv.TvInputService",
+                "android.intent.category.HOME", "android.permission.BIND_DEVICE_ADMIN")) {
+                val s = Session(pkg)
+                s.changeDump = { "Service Resolver Table:\n  $role\n$it" }
+                assertEquals(Result.UNSUPPORTED, s.run())
+                assertTrue(s.writes.isEmpty())
+            }
+        }
+    }
+
+    @Test fun roleChangesAfterSaveCancelTheWriteAndStockHomeCanRemainDefault() {
+        for (pkg in televisionApps) {
+            val s = Session(pkg)
+            s.onSave = { s.answers[inputs] = "$tuner\n$pkg/.NewSource" }
+            assertEquals(Result.UNSUPPORTED, s.run())
+            assertTrue(s.writes.isEmpty())
+            assertNotNull(s.backup)
+            assertEquals(Result.ALREADY, s.run(true))
+            assertNull(s.backup)
+            val t = Session(pkg)
+            t.answers[activeHome] = factory
+            assertEquals(Result.APPLIED, t.run())
+            t.answers[homes] = "$self\ncom.example.other/.Home"
+            t.answers[activeHome] = "com.example.other/.Home"
+            assertEquals(Result.RESTORED, t.run(true))
+            assertEquals(0, t.state)
+        }
+    }
+
+    @Test fun exactSystemStateRequiredEvenWithMatchingCompanionsAndHiddenFactoryPackage() {
+        for (pkg in televisionApps) {
+            val s = Session(pkg)
+            val enabled = "pm list packages -s -e --user 0 $pkg"
+            s.answers[enabled] = "package:$pkg.helper"
+            assertEquals(Result.UNSUPPORTED, s.run())
+            assertTrue(s.writes.isEmpty())
+            s.answers[enabled] = "package:$pkg.helper\r\npackage:$pkg"
+            s.changeDump = { text ->
+                text.replace("flags=[ SYSTEM", "flags=[ SYSTEM UPDATED_SYSTEM_APP")
+                    .replace("pkgFlags=", "privateFlags=[ PRODUCT PRIVILEGED ]\n    pkgFlags=")
+                    .replace("versionCode=1", "versionCode=1\n    flags=[ SYSTEM PERSISTENT ]") +
+                    "\nQueries:\n  userId=1000"
+            }
+            assertEquals(Result.APPLIED, s.run())
+            assertEquals(Result.RESTORED, s.run(true))
+        }
+    }
+
+    @Test fun systemOrSharedUidAndPersistentServicesBlockEveryXiaomiTarget() {
+        for (pkg in televisionApps) {
+            val s = Session(pkg)
+            s.changeDump = { it.replace("flags=[ SYSTEM", "flags=[ SYSTEM PERSISTENT") }
+            assertEquals(Result.UNSUPPORTED, s.run())
+            s.changeDump = { it.replace("userId=10099", "userId=1000") }
+            s.answers[uids] = s.answers.getValue(uids).replace("10099", "1000")
+            assertEquals(Result.UNSUPPORTED, s.run())
+            s.changeDump = { it }
+            s.answers[uids] = Session(pkg).answers.getValue(uids) + "\npackage:mitv.service uid:10099"
+            assertEquals(Result.UNSUPPORTED, s.run())
+            assertTrue(s.saves.isEmpty())
+            assertTrue(s.writes.isEmpty())
+        }
     }
 
     @Test fun exactPlatformProfileAndOwnerAreRequired() {

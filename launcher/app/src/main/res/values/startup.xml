@@ -20,7 +20,7 @@
     <string name="boot_grant_settings">Overlay access</string>
     <string name="boot_grant">For optional startup from the background Android requires Display over other apps. This is a powerful permission. CatTV does not draw overlays. To continue, grant access to CatTV and return to confirm. The Home button works without this permission.</string>
     <string name="boot_needs">Access missing. If Display over other apps is unavailable, use the Home picker instead.</string>
-    <string name="boot_confirm">Five seconds after Android reports boot completion, CatTV will request to open once. This can switch away from another app or input. Firmware can block it. Waking from sleep is unaffected.</string>
+    <string name="boot_confirm">CatTV will request to open once as soon as Android reports boot completion. This can switch away from another app or input. Firmware can block it. Waking from sleep is unaffected.</string>
     <string name="boot_disable_hint">Turn off this extra launch? Your Home selection stays the same. You can revoke overlay access separately in Android settings.</string>
     <string name="boot_enable">Enable</string>
     <string name="boot_disable">Disable</string>

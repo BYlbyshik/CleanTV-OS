@@ -8,20 +8,18 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
-import android.os.Handler
-import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
 
 internal data class HomeScreen(val ours: Boolean, val label: String?, val component: String? = null)
 
-internal fun Context.resolvedHome(): HomeScreen = runCatching {
+internal fun Context.resolvedHome(flags: Int = PackageManager.MATCH_DEFAULT_ONLY): HomeScreen = runCatching {
     val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
     val pm = packageManager
-    val candidates = pm.queryIntentActivities(home, PackageManager.MATCH_DEFAULT_ONLY).map {
+    val candidates = pm.queryIntentActivities(home, flags).map {
         ComponentName(it.activityInfo.packageName, it.activityInfo.name).flattenToShortString()
     }.toSet()
-    val activity = pm.resolveActivity(home, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo
+    val activity = pm.resolveActivity(home, flags)?.activityInfo
     val id = activity?.let { ComponentName(it.packageName, it.name).flattenToShortString() }
     if (activity != null && StartupPolicy.isUsableHome(id, candidates)) {
         val label = runCatching { activity.loadLabel(pm).toString().lineSequence().first().take(48) }
@@ -56,26 +54,21 @@ class BootHome : BroadcastReceiver() {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED || !enabled(context)) return
         val app = context.applicationContext
         TvDiagnostics.event(app, "boot_received")
-        val pending = goAsync()
-        // Let the preroll of the TV firmware finish. Stay within the broadcast time budget.
-        Handler(Looper.getMainLooper()).postDelayed({
-            try {
-                val screen = app.getSystemService(PowerManager::class.java)
-                val guard = app.getSystemService(KeyguardManager::class.java)
-                if (StartupPolicy.canOpen(enabled(app), permissionNeeded(app),
-                        screen?.isInteractive == true, guard?.isKeyguardLocked != false)) {
-                    TvDiagnostics.event(app, "boot_open")
-                    app.startActivity(Intent(app, MainActivity::class.java)
-                        .setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                } else TvDiagnostics.event(app, "boot_skipped")
-            } catch (_: RuntimeException) {
-                TvDiagnostics.event(app, "boot_error")
-                // Starting an activity is subject to OEM policy. Never loop or wake the display.
-                android.util.Log.w("CatTV", "Boot launch unavailable")
-            } finally {
-                pending.finish()
-            }
-        }, 5000L)
+        // BOOT_COMPLETED already follows unlock. Never wait on the main thread, wake
+        // a sleeping TV, or schedule a second launch over the user's next activity.
+        try {
+            val screen = app.getSystemService(PowerManager::class.java)
+            val guard = app.getSystemService(KeyguardManager::class.java)
+            if (!MainActivity.visible && StartupPolicy.canOpen(enabled(app), permissionNeeded(app),
+                    screen?.isInteractive == true, guard?.isKeyguardLocked != false)) {
+                TvDiagnostics.event(app, "boot_open")
+                app.startActivity(Intent(app, MainActivity::class.java)
+                    .setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            } else TvDiagnostics.event(app, "boot_skipped")
+        } catch (_: RuntimeException) {
+            TvDiagnostics.event(app, "boot_error")
+            android.util.Log.w("CatTV", "Boot launch unavailable")
+        }
     }
 }

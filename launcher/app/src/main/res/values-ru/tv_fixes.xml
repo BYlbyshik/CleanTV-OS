@@ -1,4 +1,13 @@
 <resources>
+    <string name="fast_home">Быстрый возврат через ADB</string>
+    <string name="fast_hint">Откройте приложение и нажмите домик. Ускорение работает при доступном локальном ADB. Штатный экран может на мгновение появиться.</string>
+    <string name="fast_consent">Если после нажатия «Домой» виден %1$s, CatTV проверит активное окно и запросит запуск через локальный ADB. Список окон не сохраняется. Без связи останется обычный возврат.\n\nНужна включённая отладка. Она даёт широкие права. Используйте только доверенную сеть. Повторное нажатие отключит ускорение.</string>
+    <string name="fast_request">Запрошен быстрый возврат в CatTV через ADB</string>
+    <string name="fast_unavailable">Быстрый возврат через ADB не подтверждён</string>
+    <string name="system_boot_home">Системный HOME при загрузке</string>
+    <string name="boot_mismatch">При загрузке Android выбирает другой экран. Сверьте оба HOME в диагностике.</string>
+    <string name="direct_priority">Прямой запуск без промежуточного меню, если прошивка разрешает смену HOME.</string>
+    <string name="xiaomi_apps">PatchWall и Xiaomi TV+ · анализ</string>
     <string name="tv_menu">Открыть настройки ТВ</string>
     <string name="manual_access">Прошивка не открывает этот раздел напрямую. Выбор сохранён. Откройте настройки ТВ → Настройки устройства → Специальные возможности → Возврат в CatTV.\n\nЕсли службы нет, выберите «Закрепить CatTV через ADB». До Android 13 включительно доступен также режим «Кнопка „Домой“ без спец. возможностей».</string>
     <string name="manual_default">На этом ТВ нет доступного окна выбора. Проверьте раздел «Приложения» в настройках ТВ. В CatTV также можно выбрать «Закрепить CatTV через ADB».</string>
@@ -18,6 +27,10 @@
     <string name="direct_access">Прямой вход в специальные возможности</string>
     <string name="quiet_title">Ограничение системных приложений</string>
     <string name="quiet_both">Отключить рекомендации и аналитику</string>
+    <string name="quiet_xiaomi">Отключить PatchWall и Xiaomi TV+</string>
+    <string name="patchwall_channels">Каналы PatchWall</string>
+    <string name="patchwall_risk">Меню PatchWall и кнопка Mi могут перестать работать.</string>
+    <string name="tvplus_risk">Пропадут потоковые каналы и автозапуск Xiaomi TV+.</string>
     <string name="quiet_analytics">Аналитика Xiaomi</string>
     <string name="quiet_recommendations">Рекомендации Android TV</string>
     <string name="quiet_confirm">Отключить для владельца ТВ до восстановления? CatTV проверит каждый пакет отдельно и сохранит исходное состояние.</string>

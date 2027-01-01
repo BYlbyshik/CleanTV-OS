@@ -12,12 +12,24 @@ internal object ProcessReview {
     private val profile = mapOf(
         "com.miui.tv.analytics" to Kind.REPORTING, "com.xiaomi.statistic" to Kind.REPORTING,
         "com.google.android.feedback" to Kind.REPORTING,
-        "com.mitv.tvhome.michannel" to Kind.SUGGESTIONS,
+        "com.mitv.tvhome.atv" to Kind.CONTENT, "com.mitv.tvhome.michannel" to Kind.SUGGESTIONS,
         "com.google.android.tvrecommendations" to Kind.SUGGESTIONS,
         "com.mitv.tvhome.mitvplus" to Kind.CONTENT, "com.xiaomi.mimusic2" to Kind.CONTENT,
         "com.mitv.gallery" to Kind.CONTENT, "com.google.android.play.games" to Kind.CONTENT,
         "com.google.android.youtube.tvmusic" to Kind.CONTENT, "com.google.android.videos" to Kind.CONTENT
     )
+
+    // Keep channel removal an independent decision. The order of rows depends on
+    // RSS and must never implicitly decide which two apps a confirmation affects.
+    val xiaomiApps = listOf("com.mitv.tvhome.atv", "com.mitv.tvhome.mitvplus")
+    val reportingApps = listOf("com.google.android.tvrecommendations", "com.miui.tv.analytics")
+    val restorable = xiaomiApps + "com.mitv.tvhome.michannel" + reportingApps
+
+    fun offers(snapshot: Snapshot, pair: List<String>, saved: (String) -> Boolean): Boolean {
+        if (!snapshot.matched || (pair != xiaomiApps && pair != reportingApps)) return false
+        return pair.all { id -> !saved(id) && SystemQuiet.supports(id) &&
+            snapshot.rows.any { it.id == id && it.kind != Kind.USER } }
+    }
 
     fun matches(model: String, api: Int, id: String, display: String) =
         model.equals("MiTV-MSSP3", ignoreCase = true) && api == 30 &&

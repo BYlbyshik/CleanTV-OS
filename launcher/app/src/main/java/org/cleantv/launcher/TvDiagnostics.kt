@@ -250,6 +250,8 @@ class DiagnosticsActivity : Activity() {
         "home_return_error" -> str(R.string.return_failed)
         "shortcut_received" -> str(R.string.shortcut_received)
         "shortcut_request" -> str(R.string.shortcut_request)
+        "fast_request" -> str(R.string.fast_request)
+        "fast_unavailable" -> str(R.string.fast_unavailable)
         "quiet_applied" -> str(R.string.quiet_applied)
         "quiet_restored" -> str(R.string.quiet_restored)
         "quiet_unconfirmed" -> str(R.string.quiet_unconfirmed)
@@ -307,6 +309,8 @@ class DiagnosticsActivity : Activity() {
         ).joinToString("\n"))
 
         val home = mutableListOf(row(R.string.diag_resolved) { defaultHome() })
+        home += row(R.string.system_boot_home) { resolvedHome(0).component ?: "—" }
+        if (FastHome.supported) home += row(R.string.fast_home) { flag(FastHome.active(this, HomeReturn.target(this))) }
         if (Build.VERSION.SDK_INT >= 29) {
             home += row(R.string.diag_role) {
                 val manager = requireNotNull(getSystemService(RoleManager::class.java))

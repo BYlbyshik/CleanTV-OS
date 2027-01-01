@@ -1,4 +1,17 @@
 <resources>
+    <string name="fast_home">Quick return via ADB</string>
+    <string name="fast_hint">Open an app and press Home. Quick return needs local ADB. Stock Home may appear briefly.</string>
+    <string name="fast_consent">If Home shows %1$s, CatTV will check the foreground activity and request its own launch via local ADB. The list is never saved. Regular return remains available without a connection.\n\nDebugging must remain enabled. It grants broad access. Only use trusted networks. Select again to turn off.</string>
+    <string name="fast_request">Requested quick return to CatTV via ADB</string>
+    <string name="fast_unavailable">Quick return via ADB not confirmed</string>
+    <string name="system_boot_home">System Home at boot</string>
+    <string name="boot_mismatch">Android selects a different Home at boot. Check both Home entries in Diagnostics.</string>
+    <string name="direct_priority">Open directly without the stock menu if the firmware allows changing Home.</string>
+    <string name="xiaomi_apps">PatchWall and Xiaomi TV+ · review</string>
+    <string name="quiet_xiaomi">Disable PatchWall and Xiaomi TV+</string>
+    <string name="patchwall_channels">PatchWall channels</string>
+    <string name="patchwall_risk">The PatchWall menu and Mi button may stop working.</string>
+    <string name="tvplus_risk">Xiaomi TV+ streaming channels and auto-start will become unavailable.</string>
     <string name="tv_menu">Open TV settings</string>
     <string name="manual_access">This firmware cannot open that page directly. Your selection is saved. Go to TV settings → Device preferences → Accessibility → Return to CatTV.\n\nIf absent, try Pin CatTV via ADB or, on Android 13 and earlier, Home without accessibility.</string>
     <string name="manual_default">No Home picker is available. Check Apps in TV settings or try Pin CatTV via ADB in CatTV.</string>

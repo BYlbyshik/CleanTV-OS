@@ -29,6 +29,7 @@ internal object HomeReturn {
     private fun prefs(context: Context) = context.getSharedPreferences("homeReturn", Context.MODE_PRIVATE)
     fun approval(context: Context): String? = prefs(context).getString(SAVED, null)
     fun select(context: Context, target: ReturnTarget?) {
+        if (target?.id != approval(context)) FastHome.clear(context)
         prefs(context).edit().putString(SAVED, target?.id).apply()
         if (target == null) HomeReturnService.stop()
     }
@@ -58,7 +59,7 @@ internal object HomeReturn {
  */
 class HomeReturnService : AccessibilityService() {
     companion object {
-        private var instance: HomeReturnService? = null
+        @Volatile private var instance: HomeReturnService? = null
         internal val connected get() = instance != null
         private val gate = HomeReturnPolicy.Gate()
         internal fun allowExit() = gate.pause(SystemClock.uptimeMillis())
@@ -93,12 +94,14 @@ class HomeReturnService : AccessibilityService() {
                 getSystemService(PowerManager::class.java)?.isInteractive == true,
                 getSystemService(KeyguardManager::class.java)?.isKeyguardLocked != false)) return
         if (!gate.take(now)) return
-        try {
-            startActivity(Intent(this, MainActivity::class.java).setAction(Intent.ACTION_MAIN)
-                .addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            TvDiagnostics.event(this, "home_return_request")
-        } catch (_: RuntimeException) {
-            TvDiagnostics.event(this, "home_return_error")
+        FastHome.request(this, target, true) {
+            try {
+                startActivity(Intent(this, MainActivity::class.java).setAction(Intent.ACTION_MAIN)
+                    .addCategory(Intent.CATEGORY_HOME).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                TvDiagnostics.event(this, "home_return_request")
+            } catch (_: RuntimeException) {
+                TvDiagnostics.event(this, "home_return_error")
+            }
         }
     }
 

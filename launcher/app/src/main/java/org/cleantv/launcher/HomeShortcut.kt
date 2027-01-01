@@ -31,7 +31,7 @@ internal fun Context.systemScreen(intent: Intent): Intent? = runCatching {
 internal object HomeShortcut {
     private const val KEY = "stockComponent"
     private val handler by lazy { Handler(Looper.getMainLooper()) }
-    private var registered = false
+    @Volatile private var registered = false
     private var pending: Runnable? = null
     private val gate = HomeReturnPolicy.Gate()
     private fun prefs(context: Context) = context.getSharedPreferences("homeShortcut", Context.MODE_PRIVATE)
@@ -44,6 +44,7 @@ internal object HomeShortcut {
     fun select(context: Context, target: ReturnTarget?): Boolean {
         if (target != null && (!supported || HomeReturn.target(context)?.id != target.id ||
                 BootHome.permissionNeeded(context) || HomeReturn.active(context, target))) return false
+        if (target?.id != approved(context)) FastHome.clear(context)
         prefs(context).edit().putString(KEY, target?.id).apply()
         sync(context)
         return target == null || registered
@@ -88,24 +89,26 @@ internal object HomeShortcut {
             TvDiagnostics.event(app, "shortcut_received")
             val task = Runnable {
                 pending = null
-                val target = HomeReturn.target(app)
-                if (!registered || !HomeShortcutPolicy.canReturn(approved(app), target?.id,
+                val target = HomeReturn.target(app) ?: return@Runnable
+                if (!registered || MainActivity.visible || !HomeShortcutPolicy.canReturn(approved(app), target.id,
                         app.getSystemService(PowerManager::class.java)?.isInteractive == true,
                         app.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked != false,
                         BootHome.permissionNeeded(app), HomeReturn.active(app, target),
                         SystemClock.uptimeMillis() - start)) return@Runnable
-                try {
-                    app.startActivity(Intent(app, MainActivity::class.java)
-                        .setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                    TvDiagnostics.event(app, "shortcut_request")
-                } catch (_: RuntimeException) {
-                    TvDiagnostics.event(app, "home_return_error")
+                FastHome.request(app, target, false) {
+                    try {
+                        app.startActivity(Intent(app, MainActivity::class.java)
+                            .setAction(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        TvDiagnostics.event(app, "shortcut_request")
+                    } catch (_: RuntimeException) {
+                        TvDiagnostics.event(app, "home_return_error")
+                    }
                 }
             }
             pending = task
             // Allow the platform to finish its own Home transition. No retries.
-            handler.postDelayed(task, 260L)
+            handler.postDelayed(task, if (FastHome.saved(app) != null) 80L else 260L)
         }
     }
 }

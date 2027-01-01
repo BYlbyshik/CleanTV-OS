@@ -66,7 +66,7 @@ class SetupActivity : Activity() {
             render()
             if (checkingHome) {
                 checkingHome = false
-                val ours = resolvedHome().ours && homeRoleHeld() != false
+                val ours = resolvedHome().ours && resolvedHome(0).ours && homeRoleHeld() != false
                 TvDiagnostics.event(this, if (ours) "home_assigned" else "home_other")
                 if (!ours && homeRoleHeld() != true) aside.append("\n\n" + str(R.string.return_alternatives))
             }
@@ -249,6 +249,8 @@ class SetupActivity : Activity() {
         val role = homeRoleHeld()
         val target = HomeReturn.target(this, home)
         val title = when {
+            FastHome.active(this, target) -> str(R.string.fast_hint)
+            home.ours && !resolvedHome(0).ours -> str(R.string.boot_mismatch)
             HomeReturn.active(this, target) -> str(R.string.return_active)
             HomeShortcut.ready(this, target) -> str(R.string.shortcut_test)
             role != null && role != home.ours -> str(R.string.return_conflict)
@@ -364,6 +366,29 @@ class SetupActivity : Activity() {
             })
     }
 
+    private fun configureFast(target: ReturnTarget?) {
+        val saved = FastHome.saved(this)
+        if (saved != null) {
+            FastHome.clear(this)
+            render()
+            return
+        }
+        if (target == null || !FastHome.eligible(this, target)) return
+        val port = store.port
+        show(AlertDialog.Builder(this).setTitle(R.string.fast_home)
+            .setMessage(getString(R.string.fast_consent, target.label))
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.shortcut_on) { _, _ ->
+                task({ LocalAdb.session(port) { true } }) {
+                    val actual = HomeReturn.target(this)
+                    if (port == store.port && actual?.id == target.id && FastHome.eligible(this, actual)) {
+                        store.prefs.edit().putString(FastHome.KEY, target.id).apply()
+                        render(str(R.string.fast_hint))
+                    } else render(str(R.string.home_conflict))
+                }
+            })
+    }
+
     private fun startup() {
         val home = resolvedHome()
         val role = homeRoleHeld()
@@ -372,7 +397,18 @@ class SetupActivity : Activity() {
         val approved = HomeReturn.approval(this)
         note(if (home.label != null) getString(R.string.return_current, home.label,
             home.component?.substringBefore('/').orEmpty()) else str(R.string.as_startup), true)
-        if (miProfile() && !home.ours && role != true) action(str(R.string.home_pin)) { changeHome(false) }
+        if (miProfile() && !home.ours && role != true) {
+            action(str(R.string.home_pin)) { changeHome(false) }
+            note(str(R.string.direct_priority))
+        }
+        if (FastHome.saved(this) != null || FastHome.eligible(this, fallback)) {
+            val on = FastHome.active(this, fallback)
+            action(str(R.string.fast_home), str(when {
+                on -> R.string.yes
+                FastHome.saved(this) != null -> R.string.boot_blocked
+                else -> R.string.no
+            }), on) { configureFast(fallback) }
+        }
         action(str(R.string.as_assign)) { requestHome() }
         action(str(R.string.return_test)) {
             open(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
@@ -417,6 +453,11 @@ class SetupActivity : Activity() {
         if (Build.MODEL.startsWith("MiTV", true) || Build.MANUFACTURER.equals("Xiaomi", true) ||
             Build.BRAND.equals("Xiaomi", true)) {
             note(str(R.string.home_xiaomi_hint))
+            if (miProfile()) action(str(R.string.xiaomi_apps), "ADB  ›") {
+                page = 2
+                render()
+                scan()
+            }
             action(str(R.string.home_xiaomi)) { open(Intent(Settings.ACTION_SETTINGS)) }
             for (id in listOf("com.mitv.tvhome.mitvplus", "com.mitv.tvhome.atv")) {
                 val app = runCatching { packageManager.getApplicationInfo(id, 0) }.getOrNull() ?: continue
@@ -487,6 +528,10 @@ class SetupActivity : Activity() {
                 task({
                     LocalAdb.session(store.port) { shell ->
                         HomeAdb.change(restore, backup, { previous ->
+                            if (previous == null && (resolvedHome().component != backup ||
+                                    resolvedHome(0).component != backup || homeRoleHeld() == true)) {
+                                throw IOException("Unconfirmed Home restore")
+                            }
                             if (!store.prefs.edit().putString("previousHome", previous).commit())
                                 throw IOException("HOME backup failed")
                         }, roleHeld = { homeRoleHeld() }) { cmd ->
@@ -503,10 +548,12 @@ class SetupActivity : Activity() {
                 }) { (result, bootOff) ->
                     val actual = resolvedHome()
                     val role = homeRoleHeld()
-                    val expected = if (restore) actual.component == backup && role != true
-                        else actual.ours && role != false
+                    val startup = resolvedHome(0)
+                    val expected = if (restore) actual.component == backup && startup.component == backup && role != true
+                        else actual.ours && startup.ours && role != false
                     val verified = expected && result in setOf(HomeAdb.Result.APPLIED, HomeAdb.Result.RESTORED, HomeAdb.Result.ALREADY)
                     if (verified && restore) {
+                        FastHome.clear(this)
                         HomeReturn.select(this, null)
                         HomeShortcut.select(this, null)
                     }
@@ -519,6 +566,7 @@ class SetupActivity : Activity() {
                         !bootOff -> R.string.home_check_boot
                         verified && restore -> R.string.home_restored
                         verified -> R.string.home_pinned
+                        actual.component != startup.component -> R.string.boot_mismatch
                         role != null && role != actual.ours -> R.string.return_conflict
                         result == HomeAdb.Result.CONFLICT -> R.string.home_conflict
                         result == HomeAdb.Result.UNSUPPORTED -> R.string.home_unsupported
@@ -647,9 +695,13 @@ class SetupActivity : Activity() {
         note(str(if (snapshot.measured) R.string.scan_about else R.string.scan_unknown))
         if (snapshot.matched) {
             note(str(R.string.scan_xiaomi), true)
-            val eligible = snapshot.rows.filter { it.kind != ProcessReview.Kind.USER }
-                .map { it.id }.filter { SystemQuiet.supports(it) && quietBackup(it) == null }
-            if (eligible.size == 2) action(str(R.string.quiet_both), "ADB  ›", true) { quietConfirm(eligible, false) }
+            fun group(title: Int, pair: List<String>) {
+                if (ProcessReview.offers(snapshot, pair) { quietBackup(it) != null }) {
+                    action(str(title), "ADB  ›", true) { quietConfirm(pair, false) }
+                }
+            }
+            group(R.string.quiet_xiaomi, ProcessReview.xiaomiApps)
+            group(R.string.quiet_both, ProcessReview.reportingApps)
         }
         action(str(R.string.scan_refresh)) { scan() }
         if (snapshot.rows.isEmpty()) note(str(R.string.scan_empty))
@@ -658,8 +710,12 @@ class SetupActivity : Activity() {
             val selected = item.id in store.selected && user
             val memory = item.kib?.let { getString(R.string.scan_rss, it / 1024.0) } ?: "—"
             val index = actions.size
-            val name = if (user) apps[item.id]?.title ?: item.id else item.id
             val managed = snapshot.matched && !user && SystemQuiet.supports(item.id)
+            val name = when {
+                user -> apps[item.id]?.title ?: item.id
+                managed -> quietLabel(item.id)
+                else -> item.id
+            }
             val prefix = when {
                 selected -> "✓  "
                 user -> "+  "
@@ -694,20 +750,31 @@ class SetupActivity : Activity() {
 
     private fun quietBackup(id: String) = store.prefs.getString("quiet.$id", null)
 
-    private fun quietLabel(id: String) = str(if (id == "com.miui.tv.analytics")
-        R.string.quiet_analytics else R.string.quiet_recommendations)
+    private fun quietLabel(id: String) = when (id) {
+        "com.miui.tv.analytics" -> str(R.string.quiet_analytics)
+        "com.google.android.tvrecommendations" -> str(R.string.quiet_recommendations)
+        "com.mitv.tvhome.atv" -> "PatchWall"
+        "com.mitv.tvhome.mitvplus" -> "Xiaomi TV+"
+        "com.mitv.tvhome.michannel" -> str(R.string.patchwall_channels)
+        else -> id
+    }
 
     /** Use one bounded local session per package. Never apply this from AutoCare. */
     private fun quietConfirm(ids: List<String>, restore: Boolean) {
-        if (ids.size !in 1..2 || ids.distinct().size != ids.size || !ids.all(SystemQuiet::supports)) return
+        if (ids.size != 1 && (restore || ids !in listOf(ProcessReview.xiaomiApps, ProcessReview.reportingApps))) return
+        if (!ids.all(SystemQuiet::supports)) return
         val plan = ids.associateWith(::quietBackup)
         if (plan.values.any { (it != null) != restore }) return
         val prompt = buildString {
             append(str(if (restore) R.string.quiet_restore_hint else R.string.quiet_confirm))
             for (id in ids) {
                 append("\n\n").append(quietLabel(id)).append('\n').append(id)
-                if (!restore) append('\n').append(str(if (id == "com.miui.tv.analytics")
-                    R.string.quiet_analytics_risk else R.string.quiet_suggestions_risk))
+                if (!restore) append('\n').append(str(when (id) {
+                    "com.miui.tv.analytics" -> R.string.quiet_analytics_risk
+                    "com.mitv.tvhome.atv" -> R.string.patchwall_risk
+                    "com.mitv.tvhome.mitvplus" -> R.string.tvplus_risk
+                    else -> R.string.quiet_suggestions_risk
+                }))
             }
             if (!restore) append("\n\n").append(str(R.string.quiet_undo_hint))
         }
@@ -771,7 +838,7 @@ class SetupActivity : Activity() {
         val chosen = store.selected
         if (PrivacyShield.state.active) note(str(R.string.shield_care), true)
         action(str(R.string.scan_title), "ADB  ›") { scan() }
-        val backups = listOf("com.miui.tv.analytics", "com.google.android.tvrecommendations")
+        val backups = ProcessReview.restorable
             .filter { quietBackup(it) != null }
         if (backups.isNotEmpty()) {
             note(str(R.string.quiet_backups), true)

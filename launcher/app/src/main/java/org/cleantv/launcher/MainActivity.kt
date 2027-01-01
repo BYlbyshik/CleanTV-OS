@@ -113,6 +113,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         resumed = true
+        visible = true
         HomeShortcut.sync(this)
         TvDiagnostics.event(this, "return_to_home")
         homeFocused = hasWindowFocus()
@@ -127,6 +128,7 @@ class MainActivity : Activity() {
 
     override fun onPause() {
         resumed = false
+        visible = false
         controlToken++
         homeFocused = false
         super.onPause()
@@ -902,6 +904,8 @@ class MainActivity : Activity() {
     private fun notify(message: Int) = Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
 
     companion object {
+        @Volatile internal var visible = false
+            private set
         const val PICK_PICTURE = 1
         private const val FIRST_TOOL = 10
     }
