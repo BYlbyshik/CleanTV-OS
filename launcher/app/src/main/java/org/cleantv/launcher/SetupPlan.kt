@@ -8,11 +8,14 @@ internal class SetupPlan private constructor(
     val unavailable: List<Step>
 ) {
     enum class Step(val pkg: String? = null) {
-        HOME, BOOT, FAST,
+        HOME, BOOT, ADB_BOOT, FAST,
         PATCHWALL("com.mitv.tvhome.atv"),
         TV_PLUS("com.mitv.tvhome.mitvplus"),
         RECOMMENDATIONS("com.google.android.tvrecommendations"),
-        ANALYTICS("com.miui.tv.analytics")
+        ANALYTICS("com.miui.tv.analytics"),
+        STATISTICS("com.xiaomi.statistic"),
+        FEEDBACK("com.google.android.feedback"),
+        GUARD
     }
 
     enum class Result { APPLIED, NOT_NEEDED, CHANGED, UNVERIFIED, SKIPPED, CHECK_RETURN }
@@ -20,7 +23,9 @@ internal class SetupPlan private constructor(
     data class State(
         val port: Int, val home: String?, val startup: String?, val role: Boolean?,
         val previous: String?, val boot: Boolean, val bootAllowed: Boolean,
-        val returnTarget: String?, val xiaomi: Boolean
+        val returnTarget: String?, val xiaomi: Boolean,
+        val adbBootTarget: String? = null,
+        val unguarded: Map<String, String> = emptyMap()
     ) {
         val direct get() = home == HomeAdb.OURS && startup == HomeAdb.OURS && role != false
     }
@@ -49,6 +54,8 @@ internal class SetupPlan private constructor(
                 state.home == state.startup && state.role != true &&
                 (state.previous == null || state.previous == state.home)) steps += Step.HOME
             if (state.bootAllowed && !state.boot) steps += Step.BOOT
+            if (!state.direct && !state.bootAllowed && state.adbBootTarget != null &&
+                state.adbBootTarget == state.home && state.home == state.startup) steps += Step.ADB_BOOT
             if (!state.direct && state.returnTarget != null && state.returnTarget == state.home)
                 steps += Step.FAST
             if (state.xiaomi) for (step in Step.entries) {
@@ -57,11 +64,16 @@ internal class SetupPlan private constructor(
                 val ticket = inspect(step)
                 if (ticket.isNullOrBlank()) skipped += step else tickets[step] = ticket
             }
-            return SetupPlan(state, steps + tickets.keys, tickets, skipped.toList())
+            steps += tickets.keys
+            if (state.xiaomi && (tickets.isNotEmpty() || state.unguarded.isNotEmpty())) steps += Step.GUARD
+            return SetupPlan(state, steps, tickets, skipped.toList())
         }
     }
 
     fun ticket(step: Step) = tickets.getValue(step)
+
+    fun guardScope(selected: Set<Step>): Set<String> = if (Step.GUARD !in steps) emptySet()
+        else before.unguarded.keys + tickets.keys.filter { it in selected }.mapNotNull { it.pkg }
 
     /** Run only the intersection approved on screen. Stop on lost focus or an
      * uncertain package write. A factory Home that wins priority is handled
@@ -77,8 +89,12 @@ internal class SetupPlan private constructor(
                 results[step] = Result.SKIPPED
                 continue
             }
-            if (step == Step.FAST && results[Step.HOME] == Result.APPLIED) {
+            if ((step == Step.FAST || step == Step.ADB_BOOT) && results[Step.HOME] == Result.APPLIED) {
                 results[step] = Result.NOT_NEEDED
+                continue
+            }
+            if (step == Step.GUARD && guardScope(chosen).isEmpty()) {
+                results[step] = Result.SKIPPED
                 continue
             }
             val result = try {

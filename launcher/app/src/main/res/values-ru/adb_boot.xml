@@ -1,0 +1,18 @@
+<resources>
+    <string name="guard_pending">Результата проверки при старте пока нет.</string>
+    <string name="adb_boot_title">Запуск через ADB</string>
+    <string name="adb_boot_hint">При включении открыть CatTV, если на экране штатный лаунчер. Нужен локальный ADB. Другие приложения и источники останутся на экране.</string>
+    <string name="guard_title">Проверять отключённые при старте</string>
+    <string name="guard_hint">Если эти приложения снова включили, даже вручную в Android, CatTV повторно отключит их через локальный ADB. Для отмены используйте «Восстановить» в CatTV.</string>
+    <string name="guard_off_hint">Нажмите OK, чтобы прекратить проверки. Для возврата приложения выберите «Фоновые приложения» → «Восстановить».</string>
+    <string name="guard_off">Проверка при старте выключена. Состояние приложений не изменилось.</string>
+    <string name="guard_report">Последняя проверка · уже отключено %1$d · отключено повторно %2$d · без подтверждения %3$d</string>
+    <string name="statistics_risk">Отключает сбор статистики этим компонентом Xiaomi.</string>
+    <string name="feedback_risk">Станут недоступны отправка отзывов и отчётов об ошибках Google.</string>
+    <string name="adb_boot_opened">При старте отправлена команда открыть CatTV через ADB.</string>
+    <string name="adb_boot_error">Проверка при загрузке не завершена. Проверьте локальный ADB.</string>
+    <string name="adb_boot_retry">ADB не готов. Назначена одна повторная проверка приложений.</string>
+    <string name="adb_boot_applied">После загрузки приложения повторно отключены.</string>
+    <string name="adb_boot_partial">При загрузке не удалось подтвердить состояние части приложений.</string>
+    <string name="adb_boot_ok">Все выбранные приложения остались отключёнными после загрузки.</string>
+</resources>

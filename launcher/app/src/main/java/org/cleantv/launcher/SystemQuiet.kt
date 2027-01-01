@@ -2,11 +2,12 @@ package org.cleantv.launcher
 
 /**
  * One explicit package change per call. The caller obtains owner confirmation, serialises changes,
- * checks foreground focus immediately before a write and commits each save synchronously.
+ * rechecks the applicable consent immediately before a write and commits each save synchronously.
  * The shell must reject truncated, failed and unauthorised commands.
  */
 internal object SystemQuiet {
     enum class Result { APPLIED, RESTORED, ALREADY, CONFLICT, UNSUPPORTED, UNVERIFIED }
+    enum class Reassert { APPLIED, ALREADY, SKIPPED, UNVERIFIED }
 
     private const val BUILD = "RTT2.211214.001.1065"
     private const val OWNER = "am get-current-user"
@@ -26,10 +27,11 @@ internal object SystemQuiet {
     private const val ACCESSIBILITY = "settings get secure enabled_accessibility_services"
     private const val SELF = "org.cleantv.launcher"
     private const val FACTORY_HOME = "com.google.android.tvlauncher"
-    // The channel provider is a separate owner choice, never an implied dependency.
-    private val xiaomiTv = setOf("com.mitv.tvhome.atv", "com.mitv.tvhome.mitvplus",
-        "com.mitv.tvhome.michannel")
-    private val targets = setOf("com.google.android.tvrecommendations", "com.miui.tv.analytics") + xiaomiTv
+    // The two original manual controls retain their existing prerequisites.
+    // Every additional target and every automatic change requires TV input checks.
+    private val requireTvChecks = setOf("com.mitv.tvhome.atv", "com.mitv.tvhome.mitvplus",
+        "com.mitv.tvhome.michannel", "com.xiaomi.statistic", "com.google.android.feedback")
+    private val targets = setOf("com.google.android.tvrecommendations", "com.miui.tv.analytics") + requireTvChecks
     private val settings = listOf("settings get secure default_input_method",
         "settings get secure enabled_input_methods", ACCESSIBILITY, "settings get secure always_on_vpn_app")
 
@@ -77,7 +79,8 @@ internal object SystemQuiet {
         fun plan(): String? = if (state == State.DISABLED) null else record(false)
     }
 
-    private class Reader(val shell: (String) -> String, val pkg: String, val restore: Boolean) {
+    private class Reader(val shell: (String) -> String, val pkg: String, val restore: Boolean,
+                         val automatic: Boolean = false) {
         fun read(cmd: String): String {
             require(cmd in reads)
             // Removing the final accessibility service can leave a present, empty setting.
@@ -117,9 +120,8 @@ internal object SystemQuiet {
             val candidates = components(HOMES)
             val homes = candidates.map { it.substringBefore('/') }
             require(SELF in homes && pkg !in homes)
-            if (pkg in xiaomiTv && !restore) {
-                // PatchWall and Xiaomi TV+ vary by firmware. Require a working, separate
-                // Home route and a readable TV input inventory before disabling either.
+            if (automatic || (pkg in requireTvChecks && !restore)) {
+                // Require a working, separate Home route and a readable TV input inventory.
                 // A later change of launcher must not strand a recorded restoration.
                 val home = components(ACTIVE_HOME).single()
                 require(FACTORY_HOME in homes && home in candidates &&
@@ -185,6 +187,53 @@ internal object SystemQuiet {
         }
     }
 
+    private fun write(id: String, target: State, shell: (String) -> String): Boolean {
+        val command = target.write(id)
+        val response = try {
+            pending.set(command)
+            shell(command).trim()
+        } finally {
+            pending.remove()
+        }
+        return response == "Package $id new state: ${target.reply}"
+    }
+
+    /**
+     * One opt-in boot check for an existing write receipt. Android does not identify
+     * who re-enabled an app. The caller must recheck the user's ongoing opt-in and
+     * unchanged backup in allowed(). Never replace the original rollback state.
+     */
+    fun reassert(id: String, backup: String, allowed: () -> Boolean,
+                 shell: (String) -> String): Reassert {
+        if (!supports(id) || !backup.startsWith("q1|$BUILD|$id|") ||
+            !backup.endsWith("|written")) return Reassert.SKIPPED
+        val reader = Reader(shell, id, restore = false, automatic = true)
+        fun permitted() = !Thread.currentThread().isInterrupted && allowed()
+        var attempted = false
+        try {
+            if (!permitted()) return Reassert.SKIPPED
+            reader.profile()
+            val before = reader.snapshot()
+            // Firmware may switch between default and explicitly enabled. The
+            // authorized original can be either, but every identity field must match.
+            if (listOf(State.DEFAULT, State.ENABLED).none { before.copy(state = it).record(true) == backup })
+                return Reassert.SKIPPED
+            if (before.state == State.DISABLED) return Reassert.ALREADY
+            if (!permitted()) return Reassert.SKIPPED
+            reader.profile()
+            if (reader.snapshot() != before || !permitted()) return Reassert.SKIPPED
+            attempted = true
+            if (!write(id, State.DISABLED, shell)) return Reassert.UNVERIFIED
+            if (reader.snapshot() != before.copy(state = State.DISABLED)) return Reassert.UNVERIFIED
+            return Reassert.APPLIED
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+        } catch (_: Exception) {
+            // A transport failure after sending a request is not proof of failure.
+        }
+        return if (attempted) Reassert.UNVERIFIED else Reassert.SKIPPED
+    }
+
     /** A read-only preview. Retain the token in memory only for this owner's confirmation. */
     fun inspect(pkg: String, shell: (String) -> String): String? {
         if (!supports(pkg)) return null
@@ -232,15 +281,8 @@ internal object SystemQuiet {
                 State.DISABLED
             }
             if (reader.snapshot() != before) return Result.CONFLICT
-            val command = target.write(pkg)
-            val response = try {
-                pending.set(command)
-                attempted = true
-                shell(command).trim()
-            } finally {
-                pending.remove()
-            }
-            if (response != "Package $pkg new state: ${target.reply}") return Result.UNVERIFIED
+            attempted = true
+            if (!write(pkg, target, shell)) return Result.UNVERIFIED
             // AOSP 11 prints getApplicationEnabledSetting after a successful pm write.
             // Commit its receipt before the independent UID, role and state checks.
             if (!restore) save(before.record(true))

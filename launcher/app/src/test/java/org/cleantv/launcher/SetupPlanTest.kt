@@ -99,7 +99,7 @@ class SetupPlanTest {
             if (it == Step.PATCHWALL) "checked" else null
         }
         assertEquals(listOf(Step.PATCHWALL, Step.RECOMMENDATIONS), seen)
-        assertEquals(listOf(Step.BOOT, Step.FAST, Step.PATCHWALL), preview.steps)
+        assertEquals(listOf(Step.BOOT, Step.FAST, Step.PATCHWALL, Step.GUARD), preview.steps)
         assertEquals(listOf(Step.RECOMMENDATIONS), preview.unavailable)
         assertEquals("checked", preview.ticket(Step.PATCHWALL))
         assertThrows(NoSuchElementException::class.java) { preview.ticket(Step.RECOMMENDATIONS) }
@@ -206,5 +206,108 @@ class SetupPlanTest {
         }
         assertEquals(Result.UNVERIFIED, results[Step.HOME])
         for (step in preview.steps.drop(1)) assertEquals(Result.SKIPPED, results[step])
+    }
+
+    @Test fun adbBootRequiresRecognizedMatchingHomeAndNoNormalBootPermission() {
+        val state = initial.copy(bootAllowed = false, adbBootTarget = stock)
+        val preview = plan(state)
+        assertTrue(Step.ADB_BOOT in preview.steps)
+        assertFalse(Step.BOOT in preview.steps)
+        for (ineligible in listOf(state.copy(adbBootTarget = null), state.copy(adbBootTarget = other),
+            state.copy(startup = other), state.copy(home = null), state.copy(bootAllowed = true),
+            state.copy(home = HomeAdb.OURS, startup = HomeAdb.OURS, role = true, adbBootTarget = HomeAdb.OURS))) {
+            assertFalse(Step.ADB_BOOT in plan(ineligible).steps)
+        }
+        assertTrue(Step.BOOT in plan(state.copy(bootAllowed = true)).steps)
+    }
+
+    @Test fun confirmedHomeSupersedesBothAdbFallbacksRegardlessOfSelectionOrder() {
+        val preview = plan(initial.copy(bootAllowed = false, adbBootTarget = stock))
+        val selected = linkedSetOf(Step.FAST, Step.ADB_BOOT, Step.HOME)
+        val direct = preview.run(selected, { true }) {
+            assertEquals(Step.HOME, it)
+            Result.APPLIED
+        }
+        assertEquals(Result.APPLIED, direct[Step.HOME])
+        assertEquals(Result.NOT_NEEDED, direct[Step.ADB_BOOT])
+        assertEquals(Result.NOT_NEEDED, direct[Step.FAST])
+        val fallback = preview.run(setOf(Step.HOME, Step.ADB_BOOT), { true }) {
+            if (it == Step.HOME) Result.UNVERIFIED else Result.APPLIED
+        }
+        assertEquals(mapOf(Step.HOME to Result.UNVERIFIED, Step.ADB_BOOT to Result.APPLIED), fallback)
+        assertEquals(mapOf(Step.ADB_BOOT to Result.APPLIED),
+            preview.run(setOf(Step.ADB_BOOT), { true }) { Result.APPLIED })
+    }
+
+    @Test fun guardCannotRunOnForeignFirmwareOrUnderAnotherUser() {
+        val pkg = requireNotNull(Step.PATCHWALL.pkg)
+        val state = initial.copy(unguarded = mapOf(pkg to "receipt"), bootAllowed = false,
+            returnTarget = null, adbBootTarget = stock)
+        assertThrows(IllegalArgumentException::class.java) {
+            SetupPlan.inspect(state, { throw AssertionError(it) }, {
+                assertEquals(owner, it)
+                "10"
+            })
+        }
+        val foreign = SetupPlan.build(state.copy(xiaomi = false, adbBootTarget = null), false,
+            installed, { throw AssertionError(it) }, { throw AssertionError(it) })
+        assertTrue(foreign.steps.isEmpty())
+        assertTrue(foreign.guardScope(setOf(Step.GUARD, Step.PATCHWALL)).isEmpty())
+        assertThrows(IllegalArgumentException::class.java) {
+            foreign.run(setOf(Step.GUARD), { true }) { throw AssertionError(it) }
+        }
+    }
+
+    @Test fun guardScopeUsesOnlyExistingReceiptsAndCheckedSelectedTickets() {
+        val prior = requireNotNull(Step.PATCHWALL.pkg)
+        val state = initial.copy(unguarded = mapOf(prior to "receipt"))
+        val preview = SetupPlan.build(state, false, installed, { it == prior }) {
+            if (it == Step.RECOMMENDATIONS) null else "verified-$it"
+        }
+        assertEquals(Step.GUARD, preview.steps.last())
+        assertEquals(setOf(prior), preview.guardScope(setOf(Step.GUARD)))
+        assertEquals(setOf(prior, Step.ANALYTICS.pkg),
+            preview.guardScope(setOf(Step.GUARD, Step.ANALYTICS, Step.RECOMMENDATIONS, Step.BOOT)))
+        assertEquals(mapOf(Step.GUARD to Result.APPLIED),
+            preview.run(setOf(Step.GUARD), { true }) { Result.APPLIED })
+        assertEquals(mapOf(Step.ANALYTICS to Result.APPLIED),
+            preview.run(setOf(Step.ANALYTICS), { true }) { Result.APPLIED })
+        val priorOnly = SetupPlan.build(state, false, emptySet(), { true }) { throw AssertionError(it) }
+        assertEquals(setOf(prior), priorOnly.guardScope(setOf(Step.GUARD)))
+        assertTrue(Step.GUARD in priorOnly.steps)
+    }
+
+    @Test fun guardSkipsEmptySelectionOrUncertainPackageWrite() {
+        val preview = plan()
+        val noApps = setOf(Step.GUARD)
+        assertTrue(preview.guardScope(noApps).isEmpty())
+        assertEquals(mapOf(Step.GUARD to Result.SKIPPED),
+            preview.run(noApps, { true }) { throw AssertionError(it) })
+        val uncertain = preview.run(setOf(Step.TV_PLUS, Step.GUARD), { true }) {
+            assertEquals(Step.TV_PLUS, it)
+            Result.UNVERIFIED
+        }
+        assertEquals(Result.UNVERIFIED, uncertain[Step.TV_PLUS])
+        assertEquals(Result.SKIPPED, uncertain[Step.GUARD])
+    }
+
+    @Test fun statisticsAndFeedbackAreIndependentSelectionsAndGuardRunsLast() {
+        val ids = mapOf(Step.STATISTICS to "com.xiaomi.statistic", Step.FEEDBACK to "com.google.android.feedback")
+        val inventory = ids.values.map { "package:$it" }.toSet()
+        val preview = SetupPlan.build(initial, false, inventory, { false }) { "preview-$it" }
+        for ((step, pkg) in ids) {
+            assertEquals(pkg, step.pkg)
+            assertEquals("preview-$step", preview.ticket(step))
+            val chosen = linkedSetOf(Step.GUARD, step)
+            assertEquals(setOf(pkg), preview.guardScope(chosen))
+            val calls = mutableListOf<Step>()
+            preview.run(chosen, { true }) { calls += it; Result.APPLIED }
+            assertEquals(listOf(step, Step.GUARD), calls)
+            val single = SetupPlan.build(initial, false, setOf("package:$pkg"), { false }) {
+                assertEquals(step, it)
+                "preview-$it"
+            }
+            assertEquals(listOf(step), single.steps.filter { it.pkg != null })
+        }
     }
 }

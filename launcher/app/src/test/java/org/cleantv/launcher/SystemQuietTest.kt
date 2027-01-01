@@ -1,6 +1,7 @@
 package org.cleantv.launcher
 
 import java.io.IOException
+import org.cleantv.launcher.SystemQuiet.Reassert
 import org.cleantv.launcher.SystemQuiet.Result
 import org.junit.Assert.*
 import org.junit.Test
@@ -12,7 +13,8 @@ class SystemQuietTest {
     private val patchWall = "com.mitv.tvhome.atv"
     private val tvPlus = "com.mitv.tvhome.mitvplus"
     private val channels = "com.mitv.tvhome.michannel"
-    private val televisionApps = listOf(patchWall, tvPlus, channels)
+    private val televisionApps = listOf(patchWall, tvPlus, channels, "com.xiaomi.statistic",
+        "com.google.android.feedback")
     private val allTargets = listOf(analytics, suggestions) + televisionApps
     private val build = "RTT2.211214.001.1065"
     private val uids = "pm list packages -U --user 0"
@@ -97,6 +99,106 @@ class SystemQuietTest {
         fun inspect() = SystemQuiet.inspect(pkg, ::command)
         fun applyPlan(token: String) = SystemQuiet.change(pkg, false, backup, ::save, expected = token) {
             command(it)
+        }
+        fun reassert(allowed: () -> Boolean = { true }) =
+            SystemQuiet.reassert(pkg, requireNotNull(backup), allowed, ::command)
+    }
+
+    @Test fun bootCheckRetainsOriginalRollbackAcrossBothReenabledStates() {
+        for (pkg in allTargets) for (original in 0..1) for (revived in 0..1) {
+            val s = Session(pkg, original)
+            assertEquals(Result.APPLIED, s.run())
+            val receipt = requireNotNull(s.backup)
+            assertEquals(Reassert.ALREADY, s.reassert())
+            s.state = revived
+            assertEquals(Reassert.APPLIED, s.reassert())
+            assertEquals(Reassert.ALREADY, s.reassert())
+            assertEquals(3, s.state)
+            assertEquals(receipt, s.backup)
+            assertEquals(2, s.saves.size)
+            assertEquals(List(2) { "pm disable-user --user 0 $pkg" }, s.writes)
+            assertFalse(SystemQuiet.allowed(s.writes.last()))
+            assertEquals(Result.RESTORED, s.run(true))
+            assertEquals(original, s.state)
+            assertNull(s.backup)
+        }
+    }
+
+    @Test fun bootCheckRequiresExactWrittenReceiptAndUnchangedIdentity() {
+        val s = Session(tvPlus)
+        val receipt = "q1|$build|$tvPlus|10099|42|0|written"
+        for (bad in listOf("", receipt + " ", receipt.replace("written", "planned"),
+            receipt.replace(tvPlus, patchWall), receipt.replace("10099", "10098"),
+            receipt.replace("42|0", "43|0"), receipt.replace("42|0", "42|3"),
+            receipt.replace(build, "RTT2.211214.001.1066"))) {
+            s.backup = bad
+            assertEquals(bad, Reassert.SKIPPED, s.reassert())
+            assertEquals(bad, s.backup)
+        }
+        s.backup = receipt
+        s.changeDump = { it.replace("versionCode=42", "versionCode=43") }
+        assertEquals(Reassert.SKIPPED, s.reassert())
+        s.changeDump = { it.replace("userId=10099", "userId=10117") }
+        s.answers[uids] = s.answers.getValue(uids).replace("10099", "10117")
+        assertEquals(Reassert.SKIPPED, s.reassert())
+        assertTrue(s.writes.isEmpty())
+        assertEquals(Reassert.SKIPPED, SystemQuiet.reassert("android",
+            receipt.replace(tvPlus, "android"), { true }) { throw AssertionError(it) })
+    }
+
+    @Test fun bootChecksAllTargetsForUnsafeRolesUnknownProfileAndIncompleteReads() {
+        for (pkg in allTargets) {
+            val s = Session(pkg)
+            val receipt = "q1|$build|$pkg|10099|42|1|written"
+            s.backup = receipt
+            for ((cmd, bad) in listOf(
+                "am get-current-user" to "10", "getprop ro.build.id" to "other",
+                "getprop ro.product.model" to "MiTV-MSSP2",
+                homes to "$self\n$factory\n$pkg/.Home", activeHome to "No activity found",
+                inputs to "$tuner\n$pkg/.Input", inputs to "Permission denied",
+                uids to s.answers.getValue(uids) + "\npackage:mitv.service uid:10099"
+            )) {
+                val old = s.answers.put(cmd, bad)!!
+                assertEquals("$pkg $cmd", Reassert.SKIPPED, s.reassert())
+                s.answers[cmd] = old
+            }
+            s.changeDump = { it.substringBefore("installed=true") }
+            assertEquals(Reassert.SKIPPED, s.reassert())
+            assertEquals(receipt, s.backup)
+            assertTrue(s.writes.isEmpty())
+        }
+    }
+
+    @Test fun bootCheckRevalidatesStateAndOptInAtWriteBoundary() {
+        val s = Session(patchWall)
+        s.backup = "q1|$build|$patchWall|10099|42|0|written"
+        assertEquals(Reassert.SKIPPED, s.reassert { false })
+        var reads = 0
+        s.changeDump = { reads++; it }
+        assertEquals(Reassert.SKIPPED, s.reassert { reads < 2 })
+        assertEquals(2, reads)
+        reads = 0
+        s.changeDump = { if (++reads == 2) it.replace("enabled=0", "enabled=1") else it }
+        assertEquals(Reassert.SKIPPED, s.reassert())
+        assertTrue(s.writes.isEmpty())
+        assertNotNull(s.backup)
+    }
+
+    @Test fun bootWriteFailureKeepsReceiptAndRevokesCommandAccess() {
+        for (failure in listOf("transport", "response", "readback")) {
+            val s = Session(analytics)
+            val receipt = "q1|$build|$analytics|10099|42|0|written"
+            s.backup = receipt
+            s.onWrite = {
+                when (failure) {
+                    "transport" -> throw IOException()
+                    "response" -> "Success"
+                    else -> { s.answers[inputs] = "unknown"; it }
+                }
+            }
+            assertEquals(Reassert.UNVERIFIED, s.reassert())
+            assertEquals(receipt, s.backup)
+            assertFalse(SystemQuiet.allowed(s.writes.single()))
         }
     }
 

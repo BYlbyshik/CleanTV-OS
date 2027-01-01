@@ -1,0 +1,18 @@
+<resources>
+    <string name="guard_pending">No startup check result yet.</string>
+    <string name="adb_boot_title">Launch via ADB</string>
+    <string name="adb_boot_hint">After boot, open CatTV over the stock Home screen using local ADB. Leave other apps and inputs on screen.</string>
+    <string name="guard_title">Check disabled apps at startup</string>
+    <string name="guard_hint">If these apps are enabled again, even manually in Android, CatTV will disable them again via local ADB. Use Restore in CatTV to undo.</string>
+    <string name="guard_off_hint">Press OK to stop checks. To re-enable an app, choose Background apps → Restore.</string>
+    <string name="guard_off">Startup check off. No application states changed.</string>
+    <string name="guard_report">Last check · already off %1$d · disabled again %2$d · unconfirmed %3$d</string>
+    <string name="statistics_risk">Stops the Xiaomi statistics component.</string>
+    <string name="feedback_risk">Google feedback and error reporting will be unavailable.</string>
+    <string name="adb_boot_opened">Requested launch over stock Home via ADB at startup.</string>
+    <string name="adb_boot_error">Startup check incomplete. Check local ADB.</string>
+    <string name="adb_boot_retry">ADB unavailable. Scheduled one more app check.</string>
+    <string name="adb_boot_applied">Disabled re-enabled apps after boot.</string>
+    <string name="adb_boot_partial">Some apps could not be verified after boot.</string>
+    <string name="adb_boot_ok">All selected apps were still disabled after boot.</string>
+</resources>

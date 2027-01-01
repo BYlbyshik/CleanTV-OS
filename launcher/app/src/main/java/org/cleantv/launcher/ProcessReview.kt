@@ -23,7 +23,8 @@ internal object ProcessReview {
     // RSS and must never implicitly decide which two apps a confirmation affects.
     val xiaomiApps = listOf("com.mitv.tvhome.atv", "com.mitv.tvhome.mitvplus")
     val reportingApps = listOf("com.google.android.tvrecommendations", "com.miui.tv.analytics")
-    val restorable = xiaomiApps + "com.mitv.tvhome.michannel" + reportingApps
+    val restorable = xiaomiApps + "com.mitv.tvhome.michannel" + reportingApps +
+        listOf("com.xiaomi.statistic", "com.google.android.feedback")
 
     fun offers(snapshot: Snapshot, pair: List<String>, saved: (String) -> Boolean): Boolean {
         if (!snapshot.matched || (pair != xiaomiApps && pair != reportingApps)) return false

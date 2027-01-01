@@ -22,9 +22,13 @@ internal class DeviceSetup(private val context: Context, private val store: Setu
                 (HomeReturn.active(context, it) ||
                     (allowed && (approved == null || approved == it.id)))
         }
+        val bootTarget = target?.takeIf {
+            FastHome.supported && !allowed && !prefs.contains(StartupAdb.TARGET)
+        }
+        val unguarded = if (profile()) StartupAdb.receipts(store) - StartupAdb.guarded(store).keys else emptyMap()
         return SetupPlan.State(store.port, home.component, context.resolvedHome(0).component,
             context.homeRoleHeld(), prefs.getString("previousHome", null), BootHome.enabled(context),
-            allowed, fast?.id, profile())
+            allowed, fast?.id, profile(), bootTarget?.id, unguarded)
     }
 
     fun inspect(progress: (Step) -> Unit): SetupPlan {
@@ -98,6 +102,7 @@ internal class DeviceSetup(private val context: Context, private val store: Setu
         if (!allowed()) return chosen.associateWith { Result.SKIPPED }
         LocalAdb.session(before.port, auto = true) { check(it("am get-current-user") == "0") }
         if (state() != before) return chosen.associateWith { Result.CHANGED }
+        val approved = before.unguarded.toMutableMap()
         return plan.run(chosen, ::allowed) { step ->
             progress(step)
             when (step) {
@@ -110,8 +115,40 @@ internal class DeviceSetup(private val context: Context, private val store: Setu
                         Result.APPLIED
                     }
                 }
+                Step.ADB_BOOT -> {
+                    val target = before.adbBootTarget
+                    val now = state()
+                    when {
+                        now.direct -> Result.NOT_NEEDED
+                        target == null || !allowed() || now.adbBootTarget != target ||
+                            now.home != target || now.startup != target -> Result.CHANGED
+                        else -> {
+                            StartupAdb.enable(context)
+                            check(allowed() && prefs.edit().putString(StartupAdb.TARGET, target).commit())
+                            Result.APPLIED
+                        }
+                    }
+                }
                 Step.FAST -> if (state().direct) Result.NOT_NEEDED else Result.CHECK_RETURN
-                else -> disable(plan, step, ::allowed)
+                Step.GUARD -> {
+                    val scope = plan.guardScope(chosen)
+                    val live = StartupAdb.receipts(store)
+                    if (!profile() || !allowed() || approved.isEmpty() || approved.keys != scope ||
+                        approved.any { (id, receipt) -> live[id] != receipt }) Result.CHANGED
+                    else {
+                        StartupAdb.enable(context)
+                        val entries = (StartupAdb.guarded(store) + approved).values.toSet()
+                        check(allowed() && prefs.edit().putStringSet(StartupAdb.RECEIPTS, entries)
+                            .remove(StartupAdb.REPORT).commit())
+                        Result.APPLIED
+                    }
+                }
+                else -> disable(plan, step, ::allowed).also { result ->
+                    if (result == Result.APPLIED) {
+                        val id = checkNotNull(step.pkg)
+                        approved[id] = checkNotNull(backup(id))
+                    }
+                }
             }
         }
     }

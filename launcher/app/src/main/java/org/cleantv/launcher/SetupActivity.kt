@@ -425,6 +425,8 @@ class SetupActivity : Activity() {
     private fun stepName(step: Step) = when (step) {
         Step.HOME -> str(R.string.plan_home)
         Step.BOOT -> str(R.string.boot_title)
+        Step.ADB_BOOT -> str(R.string.adb_boot_title)
+        Step.GUARD -> str(R.string.guard_title)
         Step.FAST -> str(R.string.fast_home)
         else -> getString(R.string.plan_disable, quietLabel(checkNotNull(step.pkg)))
     }
@@ -461,32 +463,41 @@ class SetupActivity : Activity() {
             }
             if (report[Step.FAST] == Result.APPLIED) note(str(R.string.plan_fast))
             if (report[Step.HOME] == Result.APPLIED) note(str(R.string.home_pinned))
-            if (!plan.before.bootAllowed && !resolvedHome().ours) note(str(R.string.plan_permission))
+            if (!plan.before.bootAllowed && !resolvedHome().ours &&
+                !store.prefs.contains(StartupAdb.TARGET)) note(str(R.string.plan_permission))
             action(str(R.string.as_done_btn)) { closePlan(); render() }
             return
         }
         if (plan.before.direct) note(str(R.string.plan_direct), true)
         if (plan.steps.isEmpty() && !plan.before.direct) note(str(R.string.plan_manual))
-        if (!plan.before.bootAllowed && !plan.before.direct) note(str(R.string.plan_permission))
+        if (!plan.before.bootAllowed && !plan.before.direct && Step.ADB_BOOT !in plan.steps &&
+            !store.prefs.contains(StartupAdb.TARGET)) note(str(R.string.plan_permission))
         if (plan.unavailable.isNotEmpty()) {
             note(getString(R.string.plan_excluded, plan.unavailable.joinToString { quietLabel(checkNotNull(it.pkg)) }))
         }
         for (step in plan.steps) {
+            if (step == Step.GUARD && plan.guardScope(included).isEmpty()) continue
             val index = actions.size
             val checked = step in included
             action(stepName(step), if (checked) "✓" else "○", checked) {
                 if (!included.remove(step)) included.add(step)
+                if (plan.guardScope(included).isEmpty()) included.remove(Step.GUARD)
                 render(focus = index)
             }
             val risk = when (step) {
                 Step.HOME -> R.string.plan_home_hint
                 Step.BOOT -> R.string.plan_boot
+                Step.ADB_BOOT -> R.string.adb_boot_hint
+                Step.GUARD -> R.string.guard_hint
                 Step.FAST -> R.string.plan_fast
                 Step.PATCHWALL -> R.string.patchwall_risk
                 Step.TV_PLUS -> R.string.tvplus_risk
                 Step.RECOMMENDATIONS -> R.string.quiet_suggestions_risk
                 Step.ANALYTICS -> R.string.quiet_analytics_risk
+                Step.STATISTICS -> R.string.statistics_risk
+                Step.FEEDBACK -> R.string.feedback_risk
             }
+            if (step == Step.GUARD) note(plan.guardScope(included).joinToString { quietLabel(it) }, true)
             note(listOfNotNull(step.pkg, str(risk)).joinToString("  ·  "))
         }
         if (included.isNotEmpty()) {
@@ -524,6 +535,35 @@ class SetupActivity : Activity() {
         }
     }
 
+    private fun startupOptions() {
+        val prefs = store.prefs
+        if (prefs.contains(StartupAdb.TARGET)) {
+            action(str(R.string.adb_boot_title), str(R.string.yes), true) {
+                prefs.edit().remove(StartupAdb.TARGET).apply()
+                StartupAdb.disarmIfIdle(applicationContext, store)
+                render()
+            }
+            note(str(R.string.adb_boot_hint))
+        }
+        val guarded = StartupAdb.guarded(store)
+        if (guarded.isEmpty()) return
+        action(str(R.string.guard_title), str(R.string.yes), true) {
+            prefs.edit().remove(StartupAdb.RECEIPTS).remove(StartupAdb.REPORT).apply()
+            StartupAdb.disarmIfIdle(applicationContext, store)
+            render(str(R.string.guard_off))
+        }
+        note(guarded.keys.joinToString { quietLabel(it) })
+        note(str(R.string.guard_off_hint))
+        val report = prefs.getString(StartupAdb.REPORT, null) ?: return
+        val counts = report.split('/').mapNotNull { it.toIntOrNull() }
+        if (counts.size == 3) note(getString(R.string.guard_report, counts[0], counts[1], counts[2]), true)
+        else note(str(when (report) {
+            "retry" -> R.string.adb_boot_retry
+            "pending" -> R.string.guard_pending
+            else -> R.string.adb_boot_error
+        }), true)
+    }
+
     private fun startup() {
         val home = resolvedHome()
         val role = homeRoleHeld()
@@ -533,6 +573,7 @@ class SetupActivity : Activity() {
         note(if (home.label != null) getString(R.string.return_current, home.label,
             home.component?.substringBefore('/').orEmpty()) else str(R.string.as_startup), true)
         action(str(R.string.plan_title), "›", true) { inspectPlan() }
+        startupOptions()
         if (miProfile() && !home.ours && role != true) {
             action(str(R.string.home_pin)) { changeHome(false) }
             note(str(R.string.direct_priority))
@@ -658,7 +699,8 @@ class SetupActivity : Activity() {
         val target = if (restore) backup?.substringBefore('/') ?: return else "CatTV"
         show(AlertDialog.Builder(this).setTitle(if (restore) R.string.home_restore else R.string.home_pin)
             .setMessage(getString(if (restore) R.string.home_undo_preview else R.string.home_preview, target) +
-                if (restore && BootHome.enabled(this)) "\n\n" + str(R.string.home_boot_off) else "")
+                if (restore && (BootHome.enabled(this) || store.prefs.contains(StartupAdb.TARGET)))
+                    "\n\n" + str(R.string.home_boot_off) else "")
             .setNegativeButton(android.R.string.cancel, null)
             .setPositiveButton(if (restore) R.string.as_undo else R.string.as_apply) { _, _ ->
                 task({
@@ -689,6 +731,8 @@ class SetupActivity : Activity() {
                         else actual.ours && startup.ours && role != false
                     val verified = expected && result in setOf(HomeAdb.Result.APPLIED, HomeAdb.Result.RESTORED, HomeAdb.Result.ALREADY)
                     if (verified && restore) {
+                        store.prefs.edit().remove(StartupAdb.TARGET).apply()
+                        StartupAdb.disarmIfIdle(applicationContext, store)
                         FastHome.clear(this)
                         HomeReturn.select(this, null)
                         HomeShortcut.select(this, null)
@@ -746,6 +790,7 @@ class SetupActivity : Activity() {
                     }
                 } else {
                     store.port = n
+                    StartupAdb.disarmIfIdle(applicationContext, store)
                     render(focus = 1)
                 }
             }
@@ -888,6 +933,8 @@ class SetupActivity : Activity() {
 
     private fun quietLabel(id: String) = when (id) {
         "com.miui.tv.analytics" -> str(R.string.quiet_analytics)
+        "com.xiaomi.statistic" -> "Xiaomi Statistic"
+        "com.google.android.feedback" -> "Google Feedback"
         "com.google.android.tvrecommendations" -> str(R.string.quiet_recommendations)
         "com.mitv.tvhome.atv" -> "PatchWall"
         "com.mitv.tvhome.mitvplus" -> "Xiaomi TV+"
@@ -907,6 +954,8 @@ class SetupActivity : Activity() {
                 append("\n\n").append(quietLabel(id)).append('\n').append(id)
                 if (!restore) append('\n').append(str(when (id) {
                     "com.miui.tv.analytics" -> R.string.quiet_analytics_risk
+                    "com.xiaomi.statistic" -> R.string.statistics_risk
+                    "com.google.android.feedback" -> R.string.feedback_risk
                     "com.mitv.tvhome.atv" -> R.string.patchwall_risk
                     "com.mitv.tvhome.mitvplus" -> R.string.tvplus_risk
                     else -> R.string.quiet_suggestions_risk
@@ -925,8 +974,14 @@ class SetupActivity : Activity() {
                         val result = try {
                             LocalAdb.session(store.port) { shell ->
                                 SystemQuiet.change(pkg, restore, backup, { state ->
-                                    if (!store.prefs.edit().putString("quiet.$pkg", state).commit())
+                                    val edit = store.prefs.edit().putString("quiet.$pkg", state)
+                                    if (state == null && backup != null) {
+                                        val receipts = store.prefs.getStringSet(StartupAdb.RECEIPTS, emptySet()).orEmpty()
+                                        edit.putStringSet(StartupAdb.RECEIPTS, receipts - backup).remove(StartupAdb.REPORT)
+                                    }
+                                    if (!edit.commit())
                                         throw IOException("Saving package state failed")
+                                    if (state == null) StartupAdb.disarmIfIdle(applicationContext, store)
                                 }) { cmd ->
                                     if (SystemQuiet.allowsWrite(cmd) && (!focused || !miProfile() ||
                                             isFinishing || isDestroyed)) throw IOException("Device or focus changed")
