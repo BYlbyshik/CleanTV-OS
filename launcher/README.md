@@ -1,5 +1,9 @@
 # CatTV
 
+**0.3.3** · Если на ТВ не открывается раздел специальных возможностей, в [настройках запуска](STARTUP.md) есть ручной путь и режим реакции на сигнал кнопки «Домой». В [анализе процессов](BACKGROUND.md) на MiTV-MSSP3 доступны отдельные подтверждаемые изменения для рекомендаций Android TV и аналитики Xiaomi. Системные пакеты не изменяются автоматически.
+
+**0.3.3** · If the TV cannot open accessibility settings directly, [Startup](STARTUP.md#english) explains the manual route and a separate Home button fallback. [Process analysis](BACKGROUND.md#english) on MiTV-MSSP3 now provides explicit, reversible changes to Android TV recommendations and Xiaomi analytics. AutoCare never changes system packages.
+
 **0.3.2** · Откройте **Автонастройка → Запуск и ADB**. Вверху указаны название и пакет фактического HOME. Выберите CatTV в Android и проверьте кнопку «Домой». Если ТВ возвращает штатный экран, есть отдельная опция **Возврат в CatTV** для Android 7+ на совместимых системах. По умолчанию она выключена.
 
 **0.3.2** · Open **Auto setup → Startup and ADB** to check the resolved Home package. Set CatTV as Home in Android and test your remote. On compatible Android 7+ devices, **Return to CatTV** provides a separate, opt-in fallback.
@@ -58,7 +62,7 @@ bash gradlew testDebugUnitTest lintDebug assembleRelease assembleDebug
 
 ```sh
 adb devices -l
-adb -s SERIAL install -r ../out/CatTV-0.3.2/CatTV-0.3.2.apk
+adb -s SERIAL install -r ../out/CatTV-0.3.3/CatTV-0.3.3.apk
 adb -s SERIAL shell am start -W -n org.cleantv.launcher/.MainActivity
 ```
 

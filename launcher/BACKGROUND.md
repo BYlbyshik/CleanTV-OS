@@ -8,7 +8,16 @@ Xiaomi MiTV-MSSP3 · Android TV 11 · `RTT2.211214.001.1065` · [English](#engli
 
 **RSS** — примерный объём оперативной памяти, занятой процессом. [Общие страницы памяти][rss] могут учитываться несколько раз. Сумма значений не показывает, сколько памяти освободится.
 
-Для системного компонента можно открыть **О приложении** в Android. CatTV не отключает пакеты. Перед ручным изменением запишите исходное состояние. Меняйте по одному параметру и проверяйте работу ТВ. Если исчезли нужные функции, верните параметр в том же меню. Если сами отключили приложение, выберите **Настройки Android → Приложения → нужное приложение → Включить**.
+## Рекомендации и аналитика на MiTV-MSSP3
+
+В 0.3.3 на указанной сборке можно выбрать строку с отметкой **ADB**. Когда доступны оба пакета, вверху есть **Отключить рекомендации и аналитику**. Проверьте перечень и подтвердите **Проверить и отключить**. Для более простой диагностики можно выбрать сначала один пакет и проверить поведение ТВ, затем второй.
+
+- `com.google.android.tvrecommendations` — могут исчезнуть подборки и каналы из штатного Android TV Home. Изменение не назначает CatTV на кнопку «Домой».
+- `com.miui.tv.analytics` — может прекратиться отправка статистики Xiaomi этим компонентом. Это не гарантия блокировки всей телеметрии.
+
+Назначение этих компонентов сверено с [общественным списком для этой сборки][model]. Работу с физическим ТВ ещё нужно проверить. Операция действует для пользователя 0 до восстановления. Удаления, очистки данных и повторных остановок по таймеру нет. Для каждого пакета CatTV проверяет сборку, системный статус, уникальный UID, роли и исходное состояние. Состояние сохраняется локально перед запросом [`pm disable-user`][kill] и повторно проверяется после. Каждый пакет получает отдельный результат. Возможен частичный успех. Остальные строки с ⓘ по-прежнему открывают **О приложении**.
+
+**Откат.** Откройте **Автонастройка → Фоновые приложения**. Под анализом процессов выберите сохранённый пакет и **Восстановить**. Для восстановления нужен локальный ADB. По подтверждённой записи CatTV вернёт исходное состояние «по умолчанию» или «включено». Если осталась только предварительная запись, изменилась версия или не удаётся сверить состояние, автоматическое включение блокируется. Проверьте **Настройки Android → Приложения → Все приложения → Показать системные → приложение → Включить**. Восстановите нужные пакеты до удаления CatTV или очистки его данных. После разовой настройки или отката отключите отладку.
 
 ## Пакеты для ручной проверки · Packages for manual review
 
@@ -40,17 +49,22 @@ Xiaomi MiTV-MSSP3 · Android TV 11 · `RTT2.211214.001.1065` · [English](#engli
 
 Connect [local ADB](ASSISTANT.md#english-summary) and open **Auto setup → Background apps → Process analysis**. The snapshot shows running user apps. On the exact build above, CatTV also checks installed packages against the table. A package match alone cannot establish activity or data transmission. **RSS** estimates resident memory and includes [shared pages][rss]. Adding the figures can count pages twice and overstate possible savings.
 
-For system entries CatTV only opens Android **App info**. The table draws on [TidyTV][tidy] and [CleanYourTV][clean], both community sources. Play Movies was already disabled on the reported TV. Keep PatchWall, stock Home, Chromecast, OTA updates, tuner, HDMI, remote services and core system components enabled.
+On the exact build above, 0.3.3 supports two owner-confirmed changes through local ADB. Choose a marked row or **Disable recommendations and analytics** if both packages are available. Confirm **Check and disable**. Limiting `com.google.android.tvrecommendations` can remove channels from stock Home. Limiting `com.miui.tv.analytics` can stop reporting by this Xiaomi component. See the [community report][model]. Physical Xiaomi testing is still needed.
+
+Each package is checked independently. CatTV verifies the profile, system status, unique UID, roles and current state. It records the previous state before disabling for user 0 and checks Android again afterwards. Partial success is possible. There is no automatic repeating action. Use **Auto setup → Background apps → Restore** with local ADB before clearing CatTV data or uninstalling it. Only a confirmed matching record permits restoring the original default or enabled state. For unverified results check the system app settings manually. Turn off debugging after use.
+
+Other entries marked ⓘ open Android **App info** only. The table draws on [TidyTV][tidy] and [CleanYourTV][clean], both community sources. Keep PatchWall, stock Home, Chromecast, OTA updates, tuner, HDMI, remote services and core system components enabled.
 
 Record the original state before any manual change. Test one change at a time and revert it in the same menu if something stops working. If you manually disabled an app, select **Android Settings → Apps → the app → Enable**.
 
 Select up to eight ordinary user apps and test manually before enabling AutoCare on return to Home. The optional **low memory only** mode skips automatic checks unless Android sets [`ActivityManager.MemoryInfo.lowMemory`][low]. AutoCare needs ADB access.
 
-CatTV rechecks your selection, the foreground screen, processes and protected services. It skips uncertain cases, requests [`am kill`][kill] only for eligible selected user apps and checks whether processes disappeared. Android decides which background processes can exit. CatTV never disables, force-stops or uninstalls packages or clears app data.
+AutoCare rechecks your selection, the foreground screen, processes and protected services. It skips uncertain cases, requests [`am kill`][kill] only for eligible selected user apps and checks whether processes disappeared. Android decides which background processes can exit. AutoCare never disables, force-stops or uninstalls packages or clears app data.
 
 Apps may restart or take longer to reopen. Remove an app from your selection and reopen it to resume use. Turn off AutoCare and debugging when no longer needed.
 
 [tidy]: https://tidytv.winkle.dev/tv/xiaomi-mitv-mssp3/
+[model]: https://tvdebloat.com/devices/xiaomi-mitv-mssp3/
 [clean]: https://cleanyourtv.site/tv/xiaomi-mitv-mssp3/
 [rss]: https://developer.android.com/topic/performance/memory-management
 [low]: https://developer.android.com/reference/android/app/ActivityManager.MemoryInfo#lowMemory

@@ -1,5 +1,9 @@
 # Диагностика CatTV
 
+В 0.3.3 строки «Прямой выбор HOME» и «Прямой вход в специальные возможности» показывают наличие доступной системной страницы. Раздел может быть доступен через общие настройки даже при отрицательном результате. Для проверки [режима кнопки «Домой»](STARTUP.md) включите запись, перейдите в другое приложение и нажмите домик на пульте. Сравните получение сигнала, запрос запуска и открытие CatTV. Запись об изменении системного пакета содержит только код результата. Адреса, команды, содержимое окон и список кнопок в журнал не записываются.
+
+In 0.3.3 the direct settings indicators report available Android handlers. The same sections may still exist inside TV settings. With recording enabled, test Home from another app and compare the system button signal, launch request and actual appearance of CatTV. Only fixed outcome codes are recorded for package changes.
+
 Начиная с 0.3.2 отчёт отдельно показывает состояние «Возврата в CatTV». При включённой записи видны запрос возврата и ошибки запуска. Сам запрос не подтверждает, что система показала CatTV. Сопоставьте его с событием открытия лаунчера и тем, что видите на экране.
 
 Since 0.3.2 the report shows the optional Home return service separately. When recording is enabled, check return requests and errors against subsequent launcher events. A request alone does not confirm that Android displayed the launcher.
