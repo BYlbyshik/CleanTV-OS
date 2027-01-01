@@ -1,6 +1,10 @@
-# CatTV 0.3.4 · Кнопка «Домой» и запуск на Xiaomi MiTV-MSSP3
+# CatTV 0.3.5 · Кнопка «Домой» и запуск на Xiaomi MiTV-MSSP3
 
 Android TV 11 · `RTT2.211214.001.1065` · [English](#english)
+
+**Быстрая настройка на ТВ.** Подключите [локальный ADB](ASSISTANT.md#локальный-доступ-adb) и выберите **Автонастройка → Запуск и ADB → Настроить через ADB**. CatTV прочитает настройки. Просмотрите [план](ASSISTANT.md#настроить-через-adb), оставьте нужные действия и нажмите **Применить**. Отладку и системные разрешения включаете вы.
+
+Для прямого запуска CatTV должен распознать и сохранить прежний домашний экран. Если Android 11 оставляет распознанное штатное меню, попробуйте **Быстрый возврат через ADB**. Для этого нужны локальный ADB и один из двух вариантов возврата — активная служба или доступ «Поверх других приложений». Для дополнительного автозапуска на этом ТВ нужен доступ поверх окон. После применения проверьте кнопку на пульте и полную перезагрузку по отдельности.
 
 Если после выхода из приложения появляется экран с рядами рекомендаций, он похож на [Android TV Home][androidhome]. По внешнему виду нельзя установить, какой лаунчер выбрал Android. Проверьте это **на самом телевизоре**. Установщик на телефоне только устанавливает или обновляет CatTV.
 
@@ -79,13 +83,17 @@ Android TV 11 · `RTT2.211214.001.1065` · [English](#english)
 
 **Запуск при полной загрузке.** Включите **Автонастройка → Запуск и ADB → Запуск после включения ТВ**. На Android 10 и новее разрешите [особый доступ «Поверх других приложений»][overlay] и вернитесь для подтверждения. CatTV не рисует поверх окон. Приложение может переключить экран с текущего приложения или входа.
 
-В 0.3.4 CatTV однократно запрашивает запуск сразу при получении [`BOOT_COMPLETED`][boot], если экран активен и разблокирован. Прежняя дополнительная пауза в пять секунд убрана. Сигнал приходит после загрузки Android. Его время зависит от прошивки, а [Android может ограничивать фоновый запуск][limits]. Этот режим не срабатывает после сна и не требует службы возврата.
+CatTV однократно запрашивает запуск сразу при получении [`BOOT_COMPLETED`][boot], если экран активен и разблокирован. Сигнал приходит после загрузки Android. Его время зависит от прошивки, а [Android может ограничивать фоновый запуск][limits]. Этот режим не срабатывает после сна и не требует службы возврата.
 
 **Если запускается PatchWall или Xiaomi TV+.** На указанной сборке откройте [Автонастройка → Фоновые приложения → Анализ процессов](BACKGROUND.md). Если не пользуетесь этими приложениями, можно выбрать отдельную строку **ADB** или **Отключить PatchWall и Xiaomi TV+**. Меню PatchWall и кнопка Mi могут перестать работать, потоковые каналы и автозапуск Xiaomi TV+ станут недоступны. **Каналы PatchWall** отключаются отдельно и относятся к рядам каналов в штатном меню. После **Проверить и отключить** проверьте результат для каждого пакета. Эти действия не назначают HOME. Работа CatTV на физическом MiTV-MSSP3 с этой сборкой не проверена.
 
 **Как отменить изменения.** Если отключали пакеты, в разделе **Фоновые приложения** выберите каждый сохранённый пакет и **Восстановить** через локальный ADB. Выключите включённые вами режимы возврата и запуска, отзовите их разрешения. Выберите прежний домашний экран в Android. Если закрепляли CatTV через ADB, можно подключить локальный ADB и выбрать **Вернуть прежний экран**. Проверьте «Домой» и выключите отладку. Оставьте заводской лаунчер включённым.
 
 ## English
+
+**Quick setup on the TV.** Authorize [local ADB](ASSISTANT.md#english-summary) and open **Auto setup → Startup and ADB → Set up via ADB**. CatTV reads the current settings. Review the plan, select what to change and choose **Apply**. You control debugging and Android permissions.
+
+Direct assignment requires a verified previous Home that CatTV can save for recovery. If Android 11 keeps the stock menu, quick return requires a recognized stock Home, local ADB and either the active return service or permission to display over other apps. Optional launch at boot also requires that permission on this TV. Test the remote Home key and a full restart separately.
 
 ### 1. Identify the actual Home app
 
@@ -158,7 +166,7 @@ Choose **Restart** in the power menu. Test [wake from sleep][power] separately, 
 
 **Full boot.** Enable **Auto setup → Startup and ADB → Launch after TV startup**. On Android 10 and later grant [Display over other apps][overlay] and return to confirm. CatTV draws no overlay. It may switch away from the current app or input.
 
-In 0.3.4, CatTV requests a launch once as soon as it receives [`BOOT_COMPLETED`][boot] if the display is interactive and unlocked. The previous extra five-second wait is gone. Android sends this signal after boot. Delivery depends on the firmware and [Android may restrict background launches][limits]. This option does not run on wake or require the return service.
+CatTV requests a launch once as soon as it receives [`BOOT_COMPLETED`][boot] if the display is interactive and unlocked. Android sends this signal after boot. Delivery depends on the firmware and [Android may restrict background launches][limits]. This option does not run on wake or require the return service.
 
 **If PatchWall or Xiaomi TV+ starts.** On the build listed above, open [Auto setup → Background apps → Process analysis](BACKGROUND.md#english). If you do not use these apps, choose a single **ADB** row or **Disable PatchWall and Xiaomi TV+**. The PatchWall menu and Mi key may stop working, and Xiaomi TV+ streaming channels and auto-start will become unavailable. **PatchWall channels** is a separate choice for stock Home rows. Confirm **Check and disable** and review each package result. These changes leave HOME unchanged. CatTV has not been tested on a physical MiTV-MSSP3 with this firmware.
 

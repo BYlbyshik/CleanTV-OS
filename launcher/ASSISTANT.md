@@ -1,8 +1,22 @@
-# Помощник CatTV 0.3.4
+# Помощник CatTV 0.3.5
 
-[Выбор HOME и запуск / Startup](STARTUP.md) · [Анализ процессов / Process analysis](BACKGROUND.md) · [Диагностика и журнал / Diagnostics](DIAGNOSTICS.md)
+[English](#english-summary) · [Выбор HOME и запуск / Startup](STARTUP.md) · [Анализ процессов / Process analysis](BACKGROUND.md) · [Диагностика и журнал / Diagnostics](DIAGNOSTICS.md)
 
 Откройте CatTV и выберите **Автонастройка** в верхней строке. Помощник работает на самом телевизоре. Проверьте, что с пульта доступны системные настройки и источники сигнала. Оставьте заводской лаунчер включённым для возврата к нему.
+
+## Настроить через ADB
+
+1. В профиле владельца подключите [локальный ADB](#локальный-доступ-adb). Отладку и нужные разрешения вы включаете в Android самостоятельно.
+2. Откройте **Автонастройка → Запуск и ADB → Настроить через ADB**. CatTV прочитает текущее состояние ТВ и покажет план. До подтверждения настройки остаются прежними.
+3. Оставьте отмеченными нужные действия и нажмите **Применить**. Проверьте результат для каждого пункта. Откройте другое приложение и нажмите «Домой» на пульте.
+
+![План на эмуляторе Android 11 с доступом поверх окон](../docs/images/cattv-adb-plan.png)
+
+CatTV предлагает назначить себя домашним экраном, когда может определить и сохранить прежний HOME для отката. На Android 11 при неудаче возможен **Быстрый возврат через ADB**, если распознан штатный экран и доступна служба возврата или выдан доступ «Поверх других приложений». Для дополнительного запуска при включении ТВ на Android 10 и новее тоже нужен этот доступ.
+
+Только для MiTV-MSSP3 со сборкой `RTT2.211214.001.1065` план может предложить отключить проверенные пакеты PatchWall, Xiaomi TV+, рекомендаций Android TV и аналитики Xiaomi. Могут пропасть потоковые каналы и перестать работать кнопка Mi. **Каналы PatchWall** выбираются отдельно в [анализе процессов](BACKGROUND.md). Анимации и автоочистка остаются без изменений.
+
+**Откат.** Подключите локальный ADB. В **Запуск и ADB** выберите **Вернуть прежний экран**, если меняли HOME, и отключите ненужные режимы запуска и возврата. В **Фоновые приложения** выберите сохранённый пакет и нажмите **Восстановить**. Повторите для каждого нужного пакета до удаления CatTV или очистки данных.
 
 | Вкладка | Действие | Требования |
 | --- | --- | --- |
@@ -18,7 +32,7 @@
 
 Сверьте **Диагностика → Основной HOME** с пакетом `org.cleantv.launcher`. Нажмите **Проверить «Домой»**, затем откройте приложение и нажмите кнопку с домиком на пульте. Прошивка может назначить кнопке другое действие. Для отмены через ADB выберите **Вернуть прежний экран**. Системный выбор отменяется в меню приложений по умолчанию Android.
 
-**Запуск после включения ТВ** действует отдельно. CatTV однократно запрашивает запуск при получении `BOOT_COMPLETED`, если экран активен и разблокирован. В 0.3.4 убрана дополнительная пауза в пять секунд. Когда придёт сигнал и разрешит ли система запуск, зависит от прошивки. [Как отличить полную загрузку, выход из сна и резервный возврат](STARTUP.md).
+**Запуск после включения ТВ** можно настроить и отдельно. CatTV однократно запрашивает запуск при получении `BOOT_COMPLETED`, если экран активен и разблокирован. Когда придёт сигнал и разрешит ли система запуск, зависит от прошивки. [Как отличить полную загрузку, выход из сна и резервный возврат](STARTUP.md).
 
 ## Локальный доступ ADB
 
@@ -73,13 +87,21 @@
 
 На MiTV-MSSP3 с Android TV 11 и сборкой `RTT2.211214.001.1065` откройте **Автонастройка → Фоновые приложения → Анализ процессов**. Действие **Отключить PatchWall и Xiaomi TV+** может оставить вас без меню PatchWall, кнопки Mi, потоковых каналов и автозапуска Xiaomi TV+. **Каналы PatchWall** отключаются отдельно и могут исчезнуть из штатного меню. Пара **Отключить рекомендации и аналитику** доступна отдельно. Выбирайте по одному пакету в строках **ADB**, если хотите проверить эффект каждого изменения.
 
-Проверьте выбранные пакеты и подтвердите **Проверить и отключить**. CatTV проверяет каждый пакет отдельно. Для трёх новых компонентов Xiaomi нужны доступный Android TV Home, подтверждённый HOME и проверка служб ТВ-входов. При неполных данных пакет пропускается. Проверьте результат для каждого приложения. Чтобы отменить изменение, вернитесь в **Фоновые приложения**, выберите сохранённый пакет и **Восстановить**. Сделайте это до удаления CatTV или очистки данных. [Условия, источники и откат](BACKGROUND.md). На физическом MiTV-MSSP3 эти действия в CatTV не тестировали.
+Проверьте выбранные пакеты и подтвердите **Проверить и отключить**. Для PatchWall, его каналов и Xiaomi TV+ нужны доступный Android TV Home, подтверждённый HOME и проверка служб ТВ-входов. При неполных данных пакет пропускается. Проверьте результат для каждого приложения. [Условия, источники и откат](BACKGROUND.md). На физическом MiTV-MSSP3 эти действия в CatTV не тестировали.
 
 ## English summary
 
+1. Enable and authorize local ADB in the TV owner profile. CatTV cannot turn on debugging or grant its own permissions.
+2. On the TV, open **Auto setup → Startup and ADB → Set up via ADB**. CatTV reads the current state on request. Review the plan, select the actions you want and choose **Apply**. Check each result and test Home from another app.
+3. To undo, reconnect local ADB. In **Startup and ADB**, select **Restore previous Home** if you changed Home and turn off optional startup and return modes. In **Background apps**, select each saved package and choose **Restore** before clearing data or uninstalling CatTV.
+
+CatTV offers Home assignment when it can identify and save the previous Home for recovery. If assignment fails on Android 11, **Quick return via ADB** requires a recognized stock Home and either the return service or permission to display over other apps. Optional launch at boot also requires that permission on Android 10 and later.
+
+Only on MiTV-MSSP3 build `RTT2.211214.001.1065` can the plan include verified packages for PatchWall, Xiaomi TV+, Android TV recommendations and Xiaomi analytics. Disabling them can affect the Mi key and streaming channels. **PatchWall channels** remain a separate choice in [Process analysis](BACKGROUND.md#english). The plan leaves animations and automatic background care unchanged. The assistant uses a fixed set of commands.
+
 On Xiaomi MiTV-MSSP3, open **Auto setup → Startup and ADB**. If another Home is selected, connect local ADB, select **Test ADB** and then **Pin CatTV via ADB** when available. Confirm the change. CatTV saves the verified previous Home. If ADB is unavailable or the previous Home is unclear, try **Choose Home app**. Check **Diagnostics → Default HOME** for `org.cleantv.launcher`, select **Test Home**, then press Home on the remote from another app. Keep the factory launcher enabled. Undo via **Restore previous Home** with ADB or the Android default apps menu.
 
-**Launch after TV startup** is separate. Version 0.3.4 requests a launch once on `BOOT_COMPLETED` with an interactive, unlocked display. The extra five-second wait is gone. Delivery and launch timing depend on the firmware. [Startup and fallback behaviour](STARTUP.md#english).
+**Launch after TV startup** can also be set separately. CatTV requests a launch once on `BOOT_COMPLETED` with an interactive, unlocked display. Delivery and launch timing depend on the firmware. [Startup and fallback behaviour](STARTUP.md#english).
 
 **Animations** and **Background apps** require owner-authorized ADB on the same TV. The local client connects only to `127.0.0.1`, using port 5555 by default. When wireless debugging supports manual pairing on Android 11 or later, use the temporary pairing port and six-digit code, then switch to the connection port. The TV's own ADB service may also listen on the network. Disable debugging when it is no longer needed.
 
@@ -89,4 +111,4 @@ Choose up to eight launchable user apps for background care. Automatic checks ar
 
 On MiTV-MSSP3 with Android TV 11 build `RTT2.211214.001.1065`, open **Auto setup → Background apps → Process analysis**. **Disable PatchWall and Xiaomi TV+** may affect the PatchWall menu and Mi key and removes access to Xiaomi TV+ streaming channels and auto-start. **PatchWall channels** is a separate choice for stock Home rows. **Disable recommendations and analytics** remains separate. Choose a single **ADB** row to test one change at a time.
 
-Review your selection and confirm **Check and disable**. CatTV checks each package individually. The three new Xiaomi components require Android TV Home to remain available, a verified default Home and a TV input service check. Missing information blocks the action. Review each result. In **Background apps**, select each saved package and choose **Restore** before uninstalling CatTV or clearing its data. See [checks, sources and recovery](BACKGROUND.md#english). These CatTV actions have not been tested on a physical MiTV-MSSP3.
+Review your selection and confirm **Check and disable**. PatchWall, its channels and Xiaomi TV+ require Android TV Home to remain available, a verified default Home and a TV input service check. Missing information blocks the action. Review each result. See [checks, sources and recovery](BACKGROUND.md#english). These CatTV actions have not been tested on a physical MiTV-MSSP3.

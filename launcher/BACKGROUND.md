@@ -1,6 +1,6 @@
 # Фоновые приложения CatTV · Background apps
 
-CatTV 0.3.4 · Xiaomi MiTV-MSSP3 · Android TV 11 · `RTT2.211214.001.1065` · [English](#english)
+CatTV 0.3.5 · Xiaomi MiTV-MSSP3 · Android TV 11 · `RTT2.211214.001.1065` · [English](#english)
 
 ## Анализ процессов
 
