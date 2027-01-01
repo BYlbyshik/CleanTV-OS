@@ -87,11 +87,79 @@ class SystemQuietTest {
             return onWrite("Package $pkg new state: ${next.second}")
         }
 
-        fun run(restore: Boolean = false) = SystemQuiet.change(pkg, restore, backup, { previous ->
+        private fun save(previous: String?) {
             onSave(previous)
             backup = previous
             saves += previous
-        }, ::command)
+        }
+
+        fun run(restore: Boolean = false) = SystemQuiet.change(pkg, restore, backup, ::save, ::command)
+        fun inspect() = SystemQuiet.inspect(pkg, ::command)
+        fun applyPlan(token: String) = SystemQuiet.change(pkg, false, backup, ::save, expected = token) {
+            command(it)
+        }
+    }
+
+    @Test fun inspectionIsReadOnlyAndConfirmedPlanRetainsExistingRollbackFormat() {
+        for (pkg in allTargets) for (before in 0..1) {
+            val s = Session(pkg, before)
+            val token = requireNotNull(s.inspect())
+            assertEquals("q1|$build|$pkg|10099|42|$before|planned", token)
+            assertEquals(token, s.inspect())
+            assertTrue(s.writes.isEmpty())
+            assertTrue(s.saves.isEmpty())
+            assertFalse(SystemQuiet.allowed("pm disable-user --user 0 $pkg"))
+            assertEquals(Result.APPLIED, s.applyPlan(token))
+            assertEquals(token, s.saves.first())
+            assertNull(s.inspect())
+            assertEquals(Result.CONFLICT, s.applyPlan(token))
+            assertEquals(1, s.writes.size)
+            assertEquals(2, s.saves.size)
+            assertEquals(Result.RESTORED, s.run(true))
+            assertEquals(before, s.state)
+        }
+    }
+
+    @Test fun changedPreviewCannotSaveOrWriteEvenWhenNewStateIsEligible() {
+        val s = Session(patchWall)
+        val token = requireNotNull(s.inspect())
+        for (invalid in listOf("", token + " ", token.replace("planned", "written"),
+            requireNotNull(Session(tvPlus).inspect()))) {
+            assertEquals(Result.CONFLICT, s.applyPlan(invalid))
+        }
+        for (changed in listOf(1, 3)) {
+            s.state = changed
+            assertEquals(Result.CONFLICT, s.applyPlan(token))
+        }
+        s.state = 0
+        s.changeDump = { it.replace("versionCode=42", "versionCode=43") }
+        assertEquals(Result.CONFLICT, s.applyPlan(token))
+        s.changeDump = { it.replace("userId=10099", "userId=10100") }
+        s.answers[uids] = s.answers.getValue(uids).replace("10099", "10100")
+        assertEquals(Result.CONFLICT, s.applyPlan(token))
+        assertNull(s.backup)
+        assertTrue(s.saves.isEmpty())
+        assertTrue(s.writes.isEmpty())
+    }
+
+    @Test fun previewRunsLiveRoleAndDeviceChecksAndCannotBeUsedForRestore() {
+        assertNull(SystemQuiet.inspect("android") { throw AssertionError(it) })
+        assertNull(SystemQuiet.inspect(tvPlus) { throw IOException() })
+        val s = Session(tvPlus)
+        val token = requireNotNull(s.inspect())
+        for ((cmd, unsafe) in listOf("am get-current-user" to "10", "getprop ro.build.id" to "unverified",
+            homes to "$self\n$factory\n$tvPlus/.Home", inputs to "$tuner\n$tvPlus/.TvInputService",
+            uids to s.answers.getValue(uids) + "\npackage:mitv.service uid:10099")) {
+            val previous = s.answers.put(cmd, unsafe)!!
+            assertNull(s.inspect())
+            assertEquals(Result.UNSUPPORTED, s.applyPlan(token))
+            s.answers[cmd] = previous
+        }
+        assertTrue(s.saves.isEmpty())
+        assertTrue(s.writes.isEmpty())
+        assertEquals(Result.CONFLICT, SystemQuiet.change(tvPlus, true, token, { fail() }, expected = token) {
+            throw AssertionError(it)
+        })
     }
 
     @Test fun exactOwnerChoiceAndSeparateRollbackForDefaultAndEnabled() {

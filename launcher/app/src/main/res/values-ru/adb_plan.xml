@@ -1,0 +1,23 @@
+<resources>
+    <string name="plan_title">Настроить через ADB</string>
+    <string name="plan_hint">Кнопка ОК меняет выбор. В конце списка нажмите «Применить». Назад отменяет план. Штатный домашний экран останется установленным.</string>
+    <string name="plan_home">Сделать CatTV домашним экраном</string>
+    <string name="plan_home_hint">Сохраним прежний экран для возврата, затем проверим выбор Android.</string>
+    <string name="plan_fast">Если останется штатный экран, CatTV включит возврат по кнопке «Домой» и проверку активного окна через ADB. Отладка нужна постоянно. Используйте только доверенную сеть.</string>
+    <string name="plan_boot">Открывать CatTV после загрузки Android. Это может сменить вход.</string>
+    <string name="plan_disable">Отключить %1$s</string>
+    <string name="plan_apply">Применить</string>
+    <string name="plan_working">Проверяем подключение и план…</string>
+    <string name="plan_stopping">Завершаем текущий шаг. Остальные изменения пропустим.</string>
+    <string name="plan_check">Проверяем пакет\n%1$s</string>
+    <string name="plan_running">Выполняется\n%1$s</string>
+    <string name="plan_undo">Вернуть экран и отключить автозапуск можно в разделе «Запуск и ADB». Вернуть пакеты — в «Фоновых приложениях».</string>
+    <string name="plan_empty">Нет новых доступных изменений. Ранее сохранённые копии остаются на ТВ.</string>
+    <string name="plan_manual">Проверьте системный выбор домашнего экрана. Если уже работает возврат по кнопке, он сохранится.</string>
+    <string name="plan_permission">Для дополнительного запуска нужно разрешение Android «Поверх других приложений». Его можно выдать в разделе «Запуск и ADB».</string>
+    <string name="plan_direct">CatTV уже выбран основным экраном. Ускорение не требуется.</string>
+    <string name="plan_changed">Проверка условий не пройдена. Обновите план.</string>
+    <string name="plan_check_result">Нет подтверждения от Android. Проверьте ADB и сохранённое состояние.</string>
+    <string name="plan_excluded">Не прошли проверку и останутся без изменений — %1$s.</string>
+    <string name="plan_applied">Выполнено</string>
+</resources>

@@ -23,6 +23,8 @@ import java.text.DateFormat
 import java.util.Date
 import kotlin.math.min
 import kotlin.math.roundToInt
+import org.cleantv.launcher.SetupPlan.Step
+import org.cleantv.launcher.SetupPlan.Result
 
 /** A remote-first, local assistant. All privileged tasks use the same serial worker. */
 class SetupActivity : Activity() {
@@ -38,6 +40,12 @@ class SetupActivity : Activity() {
     private var page = 0
     private var picking = false
     private var review: ProcessReview.Snapshot? = null
+    private val deviceSetup by lazy { DeviceSetup(applicationContext, store) }
+    private var preview: SetupPlan? = null
+    private val included = linkedSetOf<Step>()
+    private var outcome: Map<Step, Result>? = null
+    private var applying = false
+    @Volatile private var abandoned = false
     private var busy = false
     @Volatile private var focused = false
     private var alert: AlertDialog? = null
@@ -85,10 +93,12 @@ class SetupActivity : Activity() {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         focused = hasFocus
+        if (applying && !hasFocus) abandoned = true
     }
 
     override fun onPause() {
         focused = false
+        if (applying) abandoned = true
         super.onPause()
     }
 
@@ -103,7 +113,13 @@ class SetupActivity : Activity() {
     }
 
     override fun onBackPressed() {
-        if (picking || review != null) {
+        if (applying) {
+            abandoned = true
+            aside.text = str(R.string.plan_stopping)
+        } else if (preview != null) {
+            closePlan()
+            render()
+        } else if (picking || review != null) {
             review = null
             picking = false
             render()
@@ -178,6 +194,7 @@ class SetupActivity : Activity() {
         })
         val tabs = titles.mapIndexed { i, title ->
             val item = row(str(title), if (i == page) "●" else "", i == page) {
+                closePlan()
                 page = i
                 picking = false
                 review = null
@@ -192,13 +209,15 @@ class SetupActivity : Activity() {
         }
         menu.addView(diagnostics, LinearLayout.LayoutParams(-1, px(46)))
         menu.addView(Space(this), LinearLayout.LayoutParams(-1, 0, 1f))
-        aside = label(message ?: status(), 14, palette.text).apply {
+        aside = label(message ?: planHint() ?: status(), 14, palette.text).apply {
             setPadding(px(14), px(12), px(14), px(12))
             background = shape(palette.surface, px(14))
         }
         menu.addView(aside, -1, -2)
         val right = column()
         right.addView(label(str(when {
+            outcome != null -> R.string.as_report
+            preview != null -> R.string.as_preview
             picking -> R.string.as_limit
             review != null -> R.string.scan_title
             else -> titles[page]
@@ -214,7 +233,7 @@ class SetupActivity : Activity() {
         frame.addView(right, LinearLayout.LayoutParams(0, -1, 1f))
         actions.clear()
         when (page) {
-            0 -> startup()
+            0 -> preview?.let { planRows(it) } ?: startup()
             1 -> animations()
             else -> if (picking) choose() else review?.let { processRows(it) } ?: backgroundApps()
         }
@@ -223,6 +242,7 @@ class SetupActivity : Activity() {
                 if (key != KeyEvent.KEYCODE_DPAD_RIGHT) false
                 else {
                     if (event.action == KeyEvent.ACTION_DOWN && !busy) {
+                        closePlan()
                         page = index
                         picking = false
                         review = null
@@ -389,6 +409,121 @@ class SetupActivity : Activity() {
             })
     }
 
+    private fun closePlan() {
+        preview = null
+        outcome = null
+        included.clear()
+    }
+
+    private fun planHint(): String? {
+        val plan = preview ?: return null
+        if (outcome != null) return str(R.string.plan_undo)
+        if (plan.steps.isEmpty()) return str(R.string.plan_empty)
+        return str(R.string.plan_hint)
+    }
+
+    private fun stepName(step: Step) = when (step) {
+        Step.HOME -> str(R.string.plan_home)
+        Step.BOOT -> str(R.string.boot_title)
+        Step.FAST -> str(R.string.fast_home)
+        else -> getString(R.string.plan_disable, quietLabel(checkNotNull(step.pkg)))
+    }
+
+    private fun progress(step: Step, read: Boolean) = runOnUiThread {
+        if (busy && !abandoned && !isDestroyed && !isFinishing) {
+            val label = if (step.pkg != null) quietLabel(step.pkg) else stepName(step)
+            aside.text = getString(if (read) R.string.plan_check else R.string.plan_running, label)
+        }
+    }
+
+    private fun inspectPlan() {
+        abandoned = false
+        task({ deviceSetup.inspect { progress(it, true) } }) { plan ->
+            preview = plan
+            included.clear()
+            included.addAll(plan.steps)
+            render()
+        }
+    }
+
+    private fun planRows(plan: SetupPlan) {
+        val report = outcome
+        if (report != null) {
+            for ((step, result) in report) {
+                note(stepName(step), true)
+                note(str(when (result) {
+                    Result.APPLIED -> R.string.plan_applied
+                    Result.NOT_NEEDED -> R.string.plan_direct
+                    Result.CHANGED -> R.string.plan_changed
+                    Result.UNVERIFIED, Result.CHECK_RETURN -> R.string.plan_check_result
+                    Result.SKIPPED -> R.string.quiet_skipped
+                }))
+            }
+            if (report[Step.FAST] == Result.APPLIED) note(str(R.string.plan_fast))
+            if (report[Step.HOME] == Result.APPLIED) note(str(R.string.home_pinned))
+            if (!plan.before.bootAllowed && !resolvedHome().ours) note(str(R.string.plan_permission))
+            action(str(R.string.as_done_btn)) { closePlan(); render() }
+            return
+        }
+        if (plan.before.direct) note(str(R.string.plan_direct), true)
+        if (plan.steps.isEmpty() && !plan.before.direct) note(str(R.string.plan_manual))
+        if (!plan.before.bootAllowed && !plan.before.direct) note(str(R.string.plan_permission))
+        if (plan.unavailable.isNotEmpty()) {
+            note(getString(R.string.plan_excluded, plan.unavailable.joinToString { quietLabel(checkNotNull(it.pkg)) }))
+        }
+        for (step in plan.steps) {
+            val index = actions.size
+            val checked = step in included
+            action(stepName(step), if (checked) "✓" else "○", checked) {
+                if (!included.remove(step)) included.add(step)
+                render(focus = index)
+            }
+            val risk = when (step) {
+                Step.HOME -> R.string.plan_home_hint
+                Step.BOOT -> R.string.plan_boot
+                Step.FAST -> R.string.plan_fast
+                Step.PATCHWALL -> R.string.patchwall_risk
+                Step.TV_PLUS -> R.string.tvplus_risk
+                Step.RECOMMENDATIONS -> R.string.quiet_suggestions_risk
+                Step.ANALYTICS -> R.string.quiet_analytics_risk
+            }
+            note(listOfNotNull(step.pkg, str(risk)).joinToString("  ·  "))
+        }
+        if (included.isNotEmpty()) {
+            action(str(R.string.plan_apply), included.size.toString() + "  ›", true) { runPlan(plan) }
+        }
+        action(str(if (plan.steps.isEmpty()) R.string.as_done_btn else android.R.string.cancel)) {
+            closePlan()
+            render()
+        }
+    }
+
+    private fun runPlan(plan: SetupPlan) {
+        if (preview !== plan || outcome != null || included.isEmpty() || !focused) return
+        val selected = included.toSet()
+        applying = true
+        abandoned = false
+        val foreground = { !abandoned && focused && !isFinishing && !isDestroyed }
+        task({
+            try {
+                deviceSetup.run(plan, selected, foreground) { progress(it, false) }
+            } catch (_: Exception) {
+                selected.associateWith { Result.UNVERIFIED }
+            } catch (_: LinkageError) {
+                selected.associateWith { Result.UNVERIFIED }
+            }
+        }, progress = R.string.plan_working) { results ->
+            applying = false
+            val report = results.toMutableMap()
+            if (report[Step.FAST] == Result.CHECK_RETURN) {
+                report[Step.FAST] = runCatching { deviceSetup.finishReturn(plan, foreground()) }
+                    .getOrDefault(Result.UNVERIFIED)
+            }
+            outcome = report
+            render()
+        }
+    }
+
     private fun startup() {
         val home = resolvedHome()
         val role = homeRoleHeld()
@@ -397,6 +532,7 @@ class SetupActivity : Activity() {
         val approved = HomeReturn.approval(this)
         note(if (home.label != null) getString(R.string.return_current, home.label,
             home.component?.substringBefore('/').orEmpty()) else str(R.string.as_startup), true)
+        action(str(R.string.plan_title), "›", true) { inspectPlan() }
         if (miProfile() && !home.ours && role != true) {
             action(str(R.string.home_pin)) { changeHome(false) }
             note(str(R.string.direct_priority))

@@ -1,7 +1,7 @@
 package org.cleantv.launcher
 
 /**
- * One explicit package change per owner confirmation. The caller serialises changes,
+ * One explicit package change per call. The caller obtains owner confirmation, serialises changes,
  * checks foreground focus immediately before a write and commits each save synchronously.
  * The shell must reject truncated, failed and unauthorised commands.
  */
@@ -74,6 +74,7 @@ internal object SystemQuiet {
 
     private data class Snapshot(val pkg: String, val uid: Int, val version: Long, val state: State) {
         fun record(written: Boolean) = "q1|$BUILD|$pkg|$uid|$version|${state.code}|${if (written) "written" else "planned"}"
+        fun plan(): String? = if (state == State.DISABLED) null else record(false)
     }
 
     private class Reader(val shell: (String) -> String, val pkg: String, val restore: Boolean) {
@@ -184,11 +185,30 @@ internal object SystemQuiet {
         }
     }
 
-    /** A pre-write record alone can never grant permission to re-enable a package. */
+    /** A read-only preview. Retain the token in memory only for this owner's confirmation. */
+    fun inspect(pkg: String, shell: (String) -> String): String? {
+        if (!supports(pkg)) return null
+        return try {
+            val reader = Reader(shell, pkg, restore = false)
+            reader.profile()
+            reader.snapshot().plan()
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+            null
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    // Keep positional callers that supply a shell reference as the fifth argument.
     fun change(pkg: String, restore: Boolean, backup: String?, save: (String?) -> Unit,
-               shell: (String) -> String): Result {
+               shell: (String) -> String): Result = change(pkg, restore, backup, save, null, shell)
+
+    /** Recheck a preview against live data before saving. Only a verified write allows re-enabling. */
+    fun change(pkg: String, restore: Boolean, backup: String?, save: (String?) -> Unit,
+               expected: String? = null, shell: (String) -> String): Result {
         if (!supports(pkg)) return Result.UNSUPPORTED
-        if (restore != (backup != null)) return Result.CONFLICT
+        if (restore != (backup != null) || (restore && expected != null)) return Result.CONFLICT
         val reader = Reader(shell, pkg, restore)
         var attempted = false
         try {
@@ -206,8 +226,9 @@ internal object SystemQuiet {
                 if (before.state != State.DISABLED || backup != original.record(true)) return Result.CONFLICT
                 original.state
             } else {
-                if (before.state == State.DISABLED) return Result.CONFLICT
-                save(before.record(false))
+                val plan = before.plan() ?: return Result.CONFLICT
+                if (expected != null && expected != plan) return Result.CONFLICT
+                save(plan)
                 State.DISABLED
             }
             if (reader.snapshot() != before) return Result.CONFLICT

@@ -87,6 +87,14 @@ internal object HomeAdb {
     private fun Set<String>.uniqueHome(name: String): Boolean =
         name in this && count { it.substringBefore('/') == name.substringBefore('/') } == 1
 
+    /** A preview never creates a backup or grants a write. Revalidate inside change(). */
+    fun canPin(expected: String, backup: String?, shell: (String) -> String): Boolean {
+        if (expected == OURS || (backup != null && backup != expected)) return false
+        if (shell(OWNER).trim() != "0") return false
+        val homes = candidates(shell(QUERY)) ?: return false
+        return homes.uniqueHome(OURS) && homes.uniqueHome(expected) && resolve(shell) == expected
+    }
+
     private fun write(from: String, to: String, checkRole: Boolean, roleHeld: () -> Boolean?,
                       shell: (String) -> String): Boolean {
         val command = SET + to

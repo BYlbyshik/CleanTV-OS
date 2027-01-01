@@ -1,4 +1,4 @@
-CatTV 0.3.4
+CatTV 0.3.5
 Copyright 2026–2027 CleanTV OS contributors
 
 Условия распространения

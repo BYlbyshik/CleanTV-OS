@@ -1,0 +1,23 @@
+<resources>
+    <string name="plan_title">Set up via ADB</string>
+    <string name="plan_hint">Press OK to toggle a step. Choose Apply at the end of the list. Back cancels the plan. The factory launcher stays installed.</string>
+    <string name="plan_home">Make CatTV the Home app</string>
+    <string name="plan_home_hint">Save the previous Home for rollback and verify the Android selection.</string>
+    <string name="plan_fast">If stock Home remains selected, enable Home return and check the foreground activity via ADB. Debugging must stay available. Only use a trusted network.</string>
+    <string name="plan_boot">Open CatTV after Android boots. This can switch inputs.</string>
+    <string name="plan_disable">Disable %1$s</string>
+    <string name="plan_apply">Apply</string>
+    <string name="plan_working">Checking the connection and plan…</string>
+    <string name="plan_stopping">Finishing the current step. Remaining actions will be skipped.</string>
+    <string name="plan_check">Checking package\n%1$s</string>
+    <string name="plan_running">In progress\n%1$s</string>
+    <string name="plan_undo">Restore Home and turn off boot launch in Startup and ADB. Restore packages in Background apps.</string>
+    <string name="plan_empty">No new changes available. Existing backups stay on this TV.</string>
+    <string name="plan_manual">Check the Android Home picker. Any existing Home return mode will stay configured.</string>
+    <string name="plan_permission">Optional launch after boot requires Display over other apps. Grant access from Startup and ADB.</string>
+    <string name="plan_direct">CatTV is already the default Home. Quick return is unnecessary.</string>
+    <string name="plan_changed">Conditions changed. Review a new plan.</string>
+    <string name="plan_check_result">Android did not confirm the change. Check ADB and the saved state.</string>
+    <string name="plan_excluded">These apps did not pass checks and will be left unchanged — %1$s.</string>
+    <string name="plan_applied">Applied</string>
+</resources>
