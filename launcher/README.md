@@ -1,5 +1,9 @@
 # CatTV
 
+**0.3.6** · В [плане настройки](ASSISTANT.md) на MiTV-MSSP3 появились Xiaomi Statistic, Google Feedback и [проверка отключённых пакетов при старте](BACKGROUND.md#проверка-при-загрузке). Включённый вручную пакет из списка может снова отключиться. Для Android 11 добавлен [запуск через ADB](STARTUP.md) без доступа поверх окон.
+
+**0.3.6** · The [setup plan](ASSISTANT.md#english-summary) on MiTV-MSSP3 adds Xiaomi Statistic, Google Feedback and [startup checks](BACKGROUND.md#startup-checks). Listed apps you re-enable manually may be disabled again. Android 11 also supports [Launch via ADB](STARTUP.md#english) without overlay access.
+
 **0.3.5** · Откройте **Автонастройка → Запуск и ADB → Настроить через ADB**. Лаунчер сам проверит доступные изменения. Кнопкой ОК можно снять выбор. Нажмите **Применить** и проверьте результат каждого шага. [Настройка и откат](ASSISTANT.md).
 
 **0.3.5** · Open **Auto setup → Startup and ADB → Set up via ADB**. Press OK to toggle a change. Choose **Apply** and review each result. [Setup and recovery](ASSISTANT.md#english-summary).
@@ -8,7 +12,7 @@
 
 **0.3.4** · [Process analysis](BACKGROUND.md#english) on MiTV-MSSP3 now supports PatchWall, Xiaomi TV+ and a separate choice for PatchWall channels. Boot launch no longer waits five extra seconds. Android 11 has an opt-in [quick return via local ADB](STARTUP.md#english).
 
-**0.3.3** · Если на ТВ не открывается раздел специальных возможностей, в [настройках запуска](STARTUP.md) есть ручной путь и режим реакции на сигнал кнопки «Домой». В [анализе процессов](BACKGROUND.md) на MiTV-MSSP3 доступны отдельные подтверждаемые изменения для рекомендаций Android TV и аналитики Xiaomi. Системные пакеты не изменяются автоматически.
+**0.3.3** · Если на ТВ не открывается раздел специальных возможностей, в [настройках запуска](STARTUP.md) есть ручной путь и режим реакции на сигнал кнопки «Домой». В [анализе процессов](BACKGROUND.md) на MiTV-MSSP3 доступны отдельные подтверждаемые изменения для рекомендаций Android TV и аналитики Xiaomi. Автоочистка пользовательских приложений не меняет системные пакеты.
 
 **0.3.3** · If the TV cannot open accessibility settings directly, [Startup](STARTUP.md#english) explains the manual route and a separate Home button fallback. [Process analysis](BACKGROUND.md#english) on MiTV-MSSP3 now provides explicit, reversible changes to Android TV recommendations and Xiaomi analytics. AutoCare never changes system packages.
 
@@ -22,9 +26,9 @@ Android may display a broad accessibility warning. This service is optional. Its
 
 [Запуск и возврат / Home and startup](STARTUP.md) · [Фоновые приложения / Background apps](BACKGROUND.md) · [Диагностика / Diagnostics](DIAGNOSTICS.md)
 
-Дополнительный запуск после полной загрузки использует RECEIVE_BOOT_COMPLETED. Получатель по умолчанию выключен. На Android 10+ этот режим требует отдельного согласия на SYSTEM_ALERT_WINDOW. CatTV не создаёт оверлеев. Для обычной роли HOME эти разрешения выдавать в меню не требуется.
+Дополнительный запуск после полной загрузки использует `RECEIVE_BOOT_COMPLETED`. На Android 10+ для обычного дополнительного запуска нужен доступ `SYSTEM_ALERT_WINDOW`. CatTV не рисует поверх окон. На Android 11 с распознанным штатным HOME доступен отдельный **Запуск через ADB**. Для него и проверки пакетов при старте нужен заранее авторизованный локальный ADB. Обычный HOME и запуск с разрешением поверх окон не ждут ADB.
 
-The optional one-shot boot receiver is disabled by default. It uses RECEIVE_BOOT_COMPLETED and, on Android 10+, a user grant of SYSTEM_ALERT_WINDOW for background launch. CatTV draws no overlays. Selecting the normal Home role requires no overlay access.
+Optional boot launch uses `RECEIVE_BOOT_COMPLETED`. On Android 10+ the standard fallback requires `SYSTEM_ALERT_WINDOW`. CatTV draws no overlay. On Android 11 with a recognized stock Home, **Launch via ADB** is a separate option. Both this option and startup package checks require previously authorized local ADB. Normal Home and the overlay-based fallback start independently of ADB.
 
 Домашний экран Android TV на Kotlin и Android Views. Поддерживаются Android 6.0 (API 23) и новее, русский и английский языки.
 
@@ -70,7 +74,7 @@ bash gradlew testDebugUnitTest lintDebug assembleRelease assembleDebug
 
 ```sh
 adb devices -l
-adb -s SERIAL install -r ../out/CatTV-0.3.5/CatTV-0.3.5.apk
+adb -s SERIAL install -r ../out/CatTV-0.3.6/CatTV-0.3.6.apk
 adb -s SERIAL shell am start -W -n org.cleantv.launcher/.MainActivity
 ```
 

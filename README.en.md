@@ -4,11 +4,13 @@
 
 CleanTV OS combines a local desktop application, a command-line client and a native Android TV home screen. Studio and the CLI run on your computer. The launcher is the only CleanTV package installed on your TV. No CleanTV account, cloud service, advertising or analytics is involved.
 
-**[CatTV 0.3.5](https://github.com/BYlbyshik/CleanTV-OS/releases/tag/launcher-v0.3.5)** is a separate preview for Android TV. Studio and CLI 0.1.0 still bundle the first launcher. A physical Xiaomi Mi TV 4A has yet to be verified. The image inspector and Fastboot inventory are read-only.
+**[CatTV 0.3.6](https://github.com/BYlbyshik/CleanTV-OS/releases/tag/launcher-v0.3.6)** is a separate preview for Android TV. Studio and CLI 0.1.0 still bundle the first launcher. A physical Xiaomi Mi TV 4A has yet to be verified. The image inspector and Fastboot inventory are read-only.
 
 **[Install from an Android phone](https://github.com/BYlbyshik/CleanTV-OS/releases/download/installer-v0.1.0/CatTV-Installer-0.1.0.apk)** · [Instructions](phone/README.md#english). CatTV Installer verifies the signed launcher from GitHub and installs or updates it over local ADB with your confirmation. The phone app has no TV remote controls.
 
 ![CatTV home screen](docs/images/cattv.png)
+
+**0.3.6** adds [Launch via ADB on Android 11](launcher/STARTUP.md#english) without overlay access. On MiTV-MSSP3 build `RTT2.211214.001.1065`, you can disable Xiaomi Statistic and Google Feedback separately and opt into [package checks at startup](launcher/BACKGROUND.md#startup-checks).
 
 **0.3.5** introduces [Set up via ADB](launcher/ASSISTANT.md#english-summary). Review available Home, boot and device-specific package changes on the TV, deselect any step and confirm the rest together.
 
@@ -26,7 +28,7 @@ CatTV defaults to Beige, Caramel and the Quiet evening landscape. Select Dark an
 
 Hold OK on the gear for [Hidden features](launcher/CONTROLS.md#hidden-features). Test your remote and display, inspect video modes or export a local report.
 
-Download `CatTV-0.3.5.apk`, verify SHA-256 and open it with your TV file manager. Allow that installation source temporarily if necessary. This APK can update the signed 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.3.2, 0.3.3 or 0.3.4 release in place. Start CatTV, open **Auto setup → Startup and ADB → Choose Home app**, confirm CatTV and check the Home key. Keep the factory launcher enabled. Choose appearance and startup tab from the menu.
+Download `CatTV-0.3.6.apk`, verify SHA-256 and open it with your TV file manager. Allow that installation source temporarily if necessary. This APK can update the signed 0.1.0, 0.2.0, 0.3.0, 0.3.1, 0.3.2, 0.3.3, 0.3.4 or 0.3.5 release in place. Start CatTV, open **Auto setup → Startup and ADB → Choose Home app**, confirm CatTV and check the Home key. Keep the factory launcher enabled. Choose appearance and startup tab from the menu.
 
 The [optional on-TV assistant](launcher/ASSISTANT.md) can adjust system animations and request background cleanup for selected apps. Its ADB client only connects to `127.0.0.1`. Home works offline with debugging disabled.
 

@@ -1,5 +1,9 @@
 # Диагностика CatTV
 
+В 0.3.6 проверяйте **Запуск через ADB** и **Проверять отключённые при старте** после полной перезагрузки. Сверьте порт и авторизацию локального ADB. Смена порта сбрасывает оба режима. Для [запуска](STARTUP.md) на экране должен быть распознанный штатный HOME. Для [проверки пакетов](BACKGROUND.md#проверка-при-загрузке) при недоступном ADB возможна одна повторная попытка.
+
+Если после ручного включения в Android пакет снова отключился, проверьте список в CatTV. Для отмены выберите **Автонастройка → Фоновые приложения → нужный пакет → Восстановить**.
+
 В 0.3.4 сравните «Основной HOME», «Системный HOME при загрузке» и роль CatTV. Запрос при загрузке проверяется без категории DEFAULT. Фактическое открытие проверьте после перезагрузки. В Android 11 при включённом ускорении отдельно записывается запрос быстрого возврата через ADB или отсутствие подтверждения. Снимок активностей используется для проверки штатного экрана в памяти и в файл не попадает.
 
 In 0.3.4 compare the current Home, Home at boot (resolved without DEFAULT) and the CatTV role. Verify the result after reboot. On Android 11, quick return events indicate an ADB launch request or lack of confirmation. The activity dump is discarded after the foreground check.
@@ -20,11 +24,15 @@ Since 0.3.2 the report shows the optional Home return service separately. When r
 4. **Сохранить на ТВ** создаёт файл `Download/CatTV/CatTV-<время>.txt` на Android 10 и новее. На Android 6–9 файл сохраняется в каталоге приложения. **Сохранить TXT в…** открывает выбор локального файла, например на флешке, если Android поддерживает такой выбор. Если файлового диалога нет, используется сохранение на ТВ.
 5. Нажмите **Остановить запись**. Кнопка **Очистить журнал** удаляет события в приложении. Экспортированные копии удаляются отдельно через файловый менеджер.
 
-Журнал выключен по умолчанию. При включении локально сохраняются последние 160 событий CatTV. Время в UTC. Запись после включения ТВ возможна только с включённым дополнительным запуском либо после запуска самого CatTV. Событие `boot_open` подтверждает попытку открыть экран. Проверьте, следуют ли за ним `launcher_start`, `home_intent` или `return_to_home`. CatTV не наблюдает за содержимым других приложений и не может по этому журналу установить, какое из них оказалось поверх него.
+Журнал выключен по умолчанию. При включении локально сохраняются последние 160 событий CatTV. Время в UTC. Событие `boot_open` подтверждает попытку открыть экран. Проверьте, следуют ли за ним `launcher_start`, `home_intent` или `return_to_home`. CatTV не наблюдает за содержимым других приложений и не может по этому журналу установить, какое из них оказалось поверх него.
 
 Отчёт содержит модель, версию ОС, идентификатор сборки, время работы, доступную память, сведения о HOME, режимах VPN и очистки, счётчики последнего прохода и события CatTV. В нём нет полного Logcat, серийного номера, Netflix ESN, паролей, ключей или сетевых адресов. Просмотрите файл перед передачей. Приложение само его никуда не отправляет.
 
 ## English
+
+In 0.3.6 test **Launch via ADB** and **Check disabled apps at startup** after a full restart. Check local ADB authorization and the connection port. Changing the port resets both options. [Launch via ADB](STARTUP.md#english) needs the recognized stock Home in front. [Startup package checks](BACKGROUND.md#startup-checks) can retry once when ADB is unavailable.
+
+If a package you enabled manually in Android becomes disabled again, check the CatTV list. To undo, select the saved package in **Auto setup → Background apps** and choose **Restore**.
 
 Open **Auto setup → Diagnostics**. The device snapshot works without ADB or logging. Enable recording, reproduce the issue, then open the report and refresh it. For startup issues test a full restart separately from wake. Check the resolved Home package and Home role. A boot request alone does not confirm that CatTV stayed in front.
 
