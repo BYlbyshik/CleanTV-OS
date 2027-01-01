@@ -248,6 +248,11 @@ class DiagnosticsActivity : Activity() {
         "home_other" -> str(R.string.diag_event_home_other)
         "home_return_request" -> str(R.string.return_requested)
         "home_return_error" -> str(R.string.return_failed)
+        "shortcut_received" -> str(R.string.shortcut_received)
+        "shortcut_request" -> str(R.string.shortcut_request)
+        "quiet_applied" -> str(R.string.quiet_applied)
+        "quiet_restored" -> str(R.string.quiet_restored)
+        "quiet_unconfirmed" -> str(R.string.quiet_unconfirmed)
         "adb_home_applied" -> str(R.string.diag_event_adb_home_applied)
         "adb_home_restored" -> str(R.string.diag_event_adb_home_restored)
         "adb_home_failed" -> str(R.string.diag_event_adb_home_failed)
@@ -311,6 +316,11 @@ class DiagnosticsActivity : Activity() {
         }
         home += row(R.string.diag_fallback) { flag(BootHome.enabled(this)) }
         home += row(R.string.return_title) { flag(HomeReturn.active(this, HomeReturn.target(this))) }
+        if (HomeShortcut.supported) {
+            home += row(R.string.shortcut_title) { flag(HomeShortcut.ready(this, HomeReturn.target(this))) }
+        }
+        home += row(R.string.direct_home) { flag(systemScreen(Intent(android.provider.Settings.ACTION_HOME_SETTINGS)) != null) }
+        home += row(R.string.direct_access) { flag(systemScreen(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)) != null) }
         if (BootHome.enabled(this) && BootHome.permissionNeeded(this)) {
             home += str(R.string.boot_needs)
         }

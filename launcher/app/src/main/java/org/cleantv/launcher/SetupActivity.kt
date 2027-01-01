@@ -34,6 +34,7 @@ class SetupActivity : Activity() {
     private val titles = listOf(R.string.as_home, R.string.as_tuning, R.string.as_care)
     private var checkingHome = false
     private var checkingGrant = false
+    private var grantForKey: String? = null
     private var page = 0
     private var picking = false
     private var review: ProcessReview.Snapshot? = null
@@ -60,6 +61,7 @@ class SetupActivity : Activity() {
     override fun onResume() {
         super.onResume()
         focused = hasWindowFocus()
+        HomeShortcut.sync(this)
         if (!::aside.isInitialized || (!busy && !picking && alert == null)) {
             render()
             if (checkingHome) {
@@ -70,8 +72,12 @@ class SetupActivity : Activity() {
             }
             if (checkingGrant) {
                 checkingGrant = false
-                if (!BootHome.permissionNeeded(this)) confirmBoot()
-                else aside.text = str(R.string.boot_needs)
+                val target = grantForKey
+                grantForKey = null
+                if (BootHome.permissionNeeded(this)) aside.text = str(R.string.boot_needs)
+                else if (target == null) confirmBoot()
+                else if (HomeReturn.target(this)?.id == target) configureKey(HomeReturn.target(this))
+                else aside.text = str(R.string.home_conflict)
             }
         }
     }
@@ -241,8 +247,10 @@ class SetupActivity : Activity() {
         })
         val home = resolvedHome()
         val role = homeRoleHeld()
+        val target = HomeReturn.target(this, home)
         val title = when {
-            HomeReturn.active(this, HomeReturn.target(this, home)) -> str(R.string.return_active)
+            HomeReturn.active(this, target) -> str(R.string.return_active)
+            HomeShortcut.ready(this, target) -> str(R.string.shortcut_test)
             role != null && role != home.ours -> str(R.string.return_conflict)
             home.ours -> str(R.string.as_ready)
             home.label != null -> getString(R.string.home_current, home.label)
@@ -259,6 +267,23 @@ class SetupActivity : Activity() {
         }
     }
 
+    private fun launchSettings(request: Intent, forRole: Boolean = false): Boolean {
+        val screen = systemScreen(request) ?: return false
+        return try {
+            if (forRole) startActivityForResult(screen, 1) else startActivity(screen)
+            true
+        } catch (_: RuntimeException) { false }
+    }
+
+    private fun manualSettings(explain: Int) {
+        show(AlertDialog.Builder(this).setTitle(R.string.tv_menu)
+            .setMessage(explain)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.tv_menu) { _, _ ->
+                if (!launchSettings(Intent(Settings.ACTION_SETTINGS))) aside.text = str(explain)
+            })
+    }
+
     private fun requestHome() {
         checkingHome = true
         TvDiagnostics.event(this, "role_picker")
@@ -267,19 +292,45 @@ class SetupActivity : Activity() {
                 val roles = getSystemService(RoleManager::class.java)
                 if (roles != null && roles.isRoleAvailable(RoleManager.ROLE_HOME) &&
                     !roles.isRoleHeld(RoleManager.ROLE_HOME)) {
-                    startActivityForResult(roles.createRequestRoleIntent(RoleManager.ROLE_HOME), 1)
-                    return
+                    if (launchSettings(roles.createRequestRoleIntent(RoleManager.ROLE_HOME), true)) return
                 }
             }
         } catch (_: RuntimeException) {
             // Some TVs advertise the role but omit the prompt.
         }
-        try {
-            startActivity(Intent(Settings.ACTION_HOME_SETTINGS))
-        } catch (_: RuntimeException) {
-            checkingHome = false
-            aside.text = str(R.string.home_try_adb)
-        }
+        if (launchSettings(Intent(Settings.ACTION_HOME_SETTINGS))) return
+        if (Build.VERSION.SDK_INT >= 24 && launchSettings(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))) return
+        checkingHome = false
+        manualSettings(R.string.manual_default)
+    }
+
+    private fun configureKey(target: ReturnTarget?) {
+        val enabled = HomeShortcut.approved(this) != null
+        if (!enabled && target == null) return
+        val needs = !enabled && BootHome.permissionNeeded(this)
+        val message = if (enabled) str(R.string.shortcut_off_hint) else
+            getString(R.string.shortcut_consent, target!!.label) +
+                if (needs) "\n\n" + str(R.string.shortcut_grant) else ""
+        show(AlertDialog.Builder(this).setTitle(R.string.shortcut_title)
+            .setMessage(message)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(when {
+                enabled -> R.string.shortcut_off
+                needs -> R.string.boot_grant_settings
+                else -> R.string.shortcut_on
+            }) { _, _ ->
+                if (needs) {
+                    grantForKey = target?.id
+                    overlaySettings(true)
+                } else {
+                    val ok = HomeShortcut.select(this, if (enabled) null else target)
+                    render(when {
+                        !ok -> str(R.string.shortcut_failed)
+                        enabled -> null
+                        else -> str(R.string.shortcut_test)
+                    })
+                }
+            })
     }
 
     private fun configureReturn(target: ReturnTarget?) {
@@ -304,11 +355,11 @@ class SetupActivity : Activity() {
                     return@setPositiveButton
                 }
                 HomeReturn.select(this, target)
-                try {
-                    startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-                } catch (_: RuntimeException) {
-                    HomeReturn.select(this, null)
-                    render(str(R.string.as_unavailable))
+                if (!launchSettings(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))) {
+                    // AOSP TV 11 exposes Accessibility as a fragment only. Keep the explicit
+                    // selection so that enabling the service manually still works.
+                    render()
+                    manualSettings(R.string.manual_access)
                 }
             })
     }
@@ -321,20 +372,32 @@ class SetupActivity : Activity() {
         val approved = HomeReturn.approval(this)
         note(if (home.label != null) getString(R.string.return_current, home.label,
             home.component?.substringBefore('/').orEmpty()) else str(R.string.as_startup), true)
+        if (miProfile() && !home.ours && role != true) action(str(R.string.home_pin)) { changeHome(false) }
         action(str(R.string.as_assign)) { requestHome() }
         action(str(R.string.return_test)) {
             open(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
         val backup = store.prefs.getString("previousHome", null)
-        if (!home.ours && role != true) action(str(R.string.home_pin)) { changeHome(false) }
+        if (!miProfile() && !home.ours && role != true) action(str(R.string.home_pin)) { changeHome(false) }
         if (backup != null) action(str(R.string.home_restore)) { changeHome(true) }
+        val configured = HomeShortcut.approved(this) != null
+        if (HomeShortcut.supported && (configured || (fallback != null && !active))) {
+            val ready = HomeShortcut.ready(this, fallback)
+            action(str(R.string.shortcut_title), str(when {
+                ready -> R.string.yes
+                configured -> R.string.boot_blocked
+                else -> R.string.no
+            }), ready) { configureKey(fallback) }
+            note(str(if (ready) R.string.shortcut_test else R.string.shortcut_hint))
+        }
         if (Build.VERSION.SDK_INT >= 24 && (fallback != null || approved != null)) {
             val stop = approved != null && (HomeReturnService.connected || approved != fallback?.id)
             action(str(if (stop && !active) R.string.return_disable else R.string.return_title),
                 str(if (active) R.string.yes else R.string.no), active) { configureReturn(fallback) }
             note(str(if (active) R.string.return_info else R.string.return_offer))
             if (approved != null && !HomeReturnService.connected && !stop) {
+                action(str(R.string.tv_menu)) { manualSettings(R.string.manual_access) }
                 action(str(R.string.return_cancel)) {
                     HomeReturn.select(this, null)
                     render()
@@ -383,11 +446,10 @@ class SetupActivity : Activity() {
         checkingGrant = check
         val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
         if (Build.VERSION.SDK_INT < 30) intent.data = Uri.parse("package:$packageName")
-        try {
-            startActivity(intent)
-        } catch (_: RuntimeException) {
+        if (!launchSettings(intent)) {
             checkingGrant = false
-            aside.text = str(R.string.boot_needs)
+            grantForKey = null
+            manualSettings(R.string.manual_overlay)
         }
     }
 
@@ -444,7 +506,10 @@ class SetupActivity : Activity() {
                     val expected = if (restore) actual.component == backup && role != true
                         else actual.ours && role != false
                     val verified = expected && result in setOf(HomeAdb.Result.APPLIED, HomeAdb.Result.RESTORED, HomeAdb.Result.ALREADY)
-                    if (verified && restore) HomeReturn.select(this, null)
+                    if (verified && restore) {
+                        HomeReturn.select(this, null)
+                        HomeShortcut.select(this, null)
+                    }
                     TvDiagnostics.event(this, when {
                         !verified -> "adb_home_failed"
                         restore -> "adb_home_restored"
@@ -464,7 +529,7 @@ class SetupActivity : Activity() {
     }
 
     private fun show(builder: AlertDialog.Builder) {
-        alert = builder.setOnDismissListener { alert = null }.show()
+        alert = builder.setOnDismissListener { if (alert === it) alert = null }.show()
     }
 
     private fun prompt(pair: Boolean) {
@@ -563,9 +628,11 @@ class SetupActivity : Activity() {
 
     private fun counts(a: Int, b: Int, c: Int) = getString(R.string.as_summary, a, b, c)
 
+    private fun miProfile() = ProcessReview.matches(Build.MODEL, Build.VERSION.SDK_INT, Build.ID, Build.DISPLAY)
+
     private fun scan() {
         task({
-            val matched = ProcessReview.matches(Build.MODEL, Build.VERSION.SDK_INT, Build.ID, Build.DISPLAY)
+            val matched = miProfile()
             val users = candidates().keys
             LocalAdb.session(store.port) { shell -> ProcessReview.scan(users, matched, shell) }
         }) {
@@ -578,7 +645,12 @@ class SetupActivity : Activity() {
     private fun processRows(snapshot: ProcessReview.Snapshot) {
         val apps = candidates()
         note(str(if (snapshot.measured) R.string.scan_about else R.string.scan_unknown))
-        if (snapshot.matched) note(str(R.string.scan_xiaomi), true)
+        if (snapshot.matched) {
+            note(str(R.string.scan_xiaomi), true)
+            val eligible = snapshot.rows.filter { it.kind != ProcessReview.Kind.USER }
+                .map { it.id }.filter { SystemQuiet.supports(it) && quietBackup(it) == null }
+            if (eligible.size == 2) action(str(R.string.quiet_both), "ADB  ›", true) { quietConfirm(eligible, false) }
+        }
         action(str(R.string.scan_refresh)) { scan() }
         if (snapshot.rows.isEmpty()) note(str(R.string.scan_empty))
         for (item in snapshot.rows) {
@@ -587,8 +659,17 @@ class SetupActivity : Activity() {
             val memory = item.kib?.let { getString(R.string.scan_rss, it / 1024.0) } ?: "—"
             val index = actions.size
             val name = if (user) apps[item.id]?.title ?: item.id else item.id
-            action(name, (if (selected) "✓  " else if (user) "+  " else "ⓘ  ") + memory, selected) {
-                if (!user) {
+            val managed = snapshot.matched && !user && SystemQuiet.supports(item.id)
+            val prefix = when {
+                selected -> "✓  "
+                user -> "+  "
+                managed -> "ADB  ·  "
+                else -> "ⓘ  "
+            }
+            action(name, prefix + memory, selected || managed) {
+                if (managed) {
+                    quietConfirm(listOf(item.id), quietBackup(item.id) != null)
+                } else if (!user) {
                     val risk = when (item.kind) {
                         ProcessReview.Kind.REPORTING -> R.string.scan_reporting
                         ProcessReview.Kind.SUGGESTIONS -> R.string.scan_suggestions
@@ -611,17 +692,101 @@ class SetupActivity : Activity() {
         action(str(R.string.as_done_btn)) { review = null; render() }
     }
 
+    private fun quietBackup(id: String) = store.prefs.getString("quiet.$id", null)
+
+    private fun quietLabel(id: String) = str(if (id == "com.miui.tv.analytics")
+        R.string.quiet_analytics else R.string.quiet_recommendations)
+
+    /** Use one bounded local session per package. Never apply this from AutoCare. */
+    private fun quietConfirm(ids: List<String>, restore: Boolean) {
+        if (ids.size !in 1..2 || ids.distinct().size != ids.size || !ids.all(SystemQuiet::supports)) return
+        val plan = ids.associateWith(::quietBackup)
+        if (plan.values.any { (it != null) != restore }) return
+        val prompt = buildString {
+            append(str(if (restore) R.string.quiet_restore_hint else R.string.quiet_confirm))
+            for (id in ids) {
+                append("\n\n").append(quietLabel(id)).append('\n').append(id)
+                if (!restore) append('\n').append(str(if (id == "com.miui.tv.analytics")
+                    R.string.quiet_analytics_risk else R.string.quiet_suggestions_risk))
+            }
+            if (!restore) append("\n\n").append(str(R.string.quiet_undo_hint))
+        }
+        val builder = AlertDialog.Builder(this).setTitle(if (restore) R.string.quiet_restore else R.string.quiet_title)
+            .setMessage(prompt)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(if (restore) R.string.quiet_restore else R.string.quiet_apply) { _, _ ->
+                task({
+                    val results = linkedMapOf<String, SystemQuiet.Result>()
+                    for ((pkg, backup) in plan) {
+                        if (isFinishing || isDestroyed || quietBackup(pkg) != backup) break
+                        val result = try {
+                            LocalAdb.session(store.port) { shell ->
+                                SystemQuiet.change(pkg, restore, backup, { state ->
+                                    if (!store.prefs.edit().putString("quiet.$pkg", state).commit())
+                                        throw IOException("Saving package state failed")
+                                }) { cmd ->
+                                    if (SystemQuiet.allowsWrite(cmd) && (!focused || !miProfile() ||
+                                            isFinishing || isDestroyed)) throw IOException("Device or focus changed")
+                                    shell(cmd)
+                                }
+                            }
+                        } catch (_: Exception) {
+                            if (results.isEmpty()) throw IOException("Local ADB unavailable")
+                            SystemQuiet.Result.UNVERIFIED
+                        }
+                        results[pkg] = result
+                        TvDiagnostics.event(applicationContext, when (result) {
+                            SystemQuiet.Result.APPLIED -> "quiet_applied"
+                            SystemQuiet.Result.RESTORED, SystemQuiet.Result.ALREADY -> "quiet_restored"
+                            else -> "quiet_unconfirmed"
+                        })
+                        if (result == SystemQuiet.Result.UNVERIFIED || !focused) break
+                    }
+                    results
+                }) { results ->
+                    review = null
+                    render()
+                    val report = ids.joinToString("\n\n") { pkg ->
+                        val message = when (results[pkg]) {
+                            SystemQuiet.Result.APPLIED -> R.string.quiet_applied
+                            SystemQuiet.Result.RESTORED, SystemQuiet.Result.ALREADY -> R.string.quiet_restored
+                            SystemQuiet.Result.CONFLICT -> R.string.quiet_conflict
+                            SystemQuiet.Result.UNSUPPORTED -> R.string.quiet_unsupported
+                            SystemQuiet.Result.UNVERIFIED -> R.string.quiet_unconfirmed
+                            null -> R.string.quiet_skipped
+                        }
+                        quietLabel(pkg) + "\n" + str(message)
+                    }
+                    show(AlertDialog.Builder(this).setTitle(R.string.as_report).setMessage(report)
+                        .setPositiveButton(android.R.string.ok, null))
+                }
+            }
+        ids.singleOrNull()?.let { pkg ->
+            builder.setNeutralButton(R.string.app_info) { _, _ -> openAppInfo(pkg) }
+        }
+        show(builder)
+    }
+
     private fun backgroundApps() {
         val chosen = store.selected
         if (PrivacyShield.state.active) note(str(R.string.shield_care), true)
         action(str(R.string.scan_title), "ADB  ›") { scan() }
+        val backups = listOf("com.miui.tv.analytics", "com.google.android.tvrecommendations")
+            .filter { quietBackup(it) != null }
+        if (backups.isNotEmpty()) {
+            note(str(R.string.quiet_backups), true)
+            for (id in backups) action(quietLabel(id), str(R.string.quiet_restore)) {
+                quietConfirm(listOf(id), true)
+            }
+        }
+        val shift = backups.size
         note(str(R.string.as_care_note))
         action(str(R.string.as_pick), chosen.size.toString() + " / 8") { picking = true; render() }
         if (chosen.isNotEmpty()) {
             action(str(if (store.auto) R.string.as_disable else R.string.as_enable), if (store.auto) "✓" else "›") {
                 if (store.auto) {
                     store.auto = false
-                    render(focus = 2)
+                    render(focus = 2 + shift)
                 } else {
                     show(AlertDialog.Builder(this).setTitle(R.string.as_enable).setMessage(R.string.as_care_confirm)
                         .setNegativeButton(android.R.string.cancel, null)
@@ -629,18 +794,18 @@ class SetupActivity : Activity() {
                             task({ LocalAdb.session(store.port) { true } }) {
                                 store.auto = true
                                 store.prefs.edit().remove("paused").apply()
-                                render(focus = 2)
+                                render(focus = 2 + shift)
                             }
                         })
                 }
             }
             action(str(R.string.scan_low), str(if (store.lowOnly) R.string.yes else R.string.no), store.lowOnly) {
                 store.lowOnly = !store.lowOnly
-                render(focus = 3)
+                render(focus = 3 + shift)
             }
             action(str(R.string.as_minutes), getString(R.string.as_mins, store.interval)) {
                 store.interval = when (store.interval) { 10 -> 30; 30 -> 60; else -> 10 }
-                render(focus = 4)
+                render(focus = 4 + shift)
             }
             action(str(R.string.as_manual)) {
                 val eligible = chosen.intersect(candidates().keys)
@@ -654,7 +819,7 @@ class SetupActivity : Activity() {
                     }
                 }) { report ->
                     TvDiagnostics.event(this, "care_manual")
-                    render(focus = 5)
+                    render(focus = 5 + shift)
                     val details = report.released.map { it + "  ·  " + str(R.string.as_released) } +
                         report.stillRunning.map { it + "  ·  " + str(R.string.as_running) } +
                         report.skipped.map { (name, reason) -> "$name  ·  $reason" }

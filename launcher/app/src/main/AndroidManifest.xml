@@ -19,6 +19,10 @@
         <package android:name="com.mitv.tvhome.mitvplus" />
         <package android:name="com.android.tv.settings" />
         <intent><action android:name="android.settings.SETTINGS" /></intent>
+        <intent><action android:name="android.settings.HOME_SETTINGS" /></intent>
+        <intent><action android:name="android.settings.MANAGE_DEFAULT_APPS_SETTINGS" /></intent>
+        <intent><action android:name="android.settings.action.MANAGE_OVERLAY_PERMISSION" /></intent>
+        <intent><action android:name="android.app.role.action.REQUEST_ROLE" /></intent>
         <intent><action android:name="android.settings.DREAM_SETTINGS" /></intent>
         <intent><action android:name="android.settings.CAPTIONING_SETTINGS" /></intent>
         <intent><action android:name="android.settings.ACCESSIBILITY_SETTINGS" /></intent>

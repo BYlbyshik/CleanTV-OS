@@ -18,7 +18,7 @@ internal object LocalCommands {
     private val number = Regex("[0-9.]{1,16}")
 
     fun allowed(cmd: String): Boolean {
-        if (cmd in fixed || HomeAdb.allowsWrite(cmd)) return true
+        if (cmd in fixed || HomeAdb.allowsWrite(cmd) || SystemQuiet.allowed(cmd)) return true
         for (prefix in listOf("dumpsys package ", "am kill --user 0 ")) {
             if (cmd.startsWith(prefix)) {
                 val name = cmd.removePrefix(prefix)

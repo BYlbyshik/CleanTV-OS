@@ -1,0 +1,37 @@
+<resources>
+    <string name="tv_menu">Open TV settings</string>
+    <string name="manual_access">This firmware cannot open that page directly. Your selection is saved. Go to TV settings → Device preferences → Accessibility → Return to CatTV.\n\nIf absent, try Pin CatTV via ADB or, on Android 13 and earlier, Home without accessibility.</string>
+    <string name="manual_default">No Home picker is available. Check Apps in TV settings or try Pin CatTV via ADB in CatTV.</string>
+    <string name="manual_overlay">Go to TV settings → Apps → Special app access → Display over other apps. Allow CatTV, then return to enable the mode. If unavailable, try Home assignment via ADB.</string>
+    <string name="shortcut_title">Home without accessibility</string>
+    <string name="shortcut_hint">For TVs without the return service. Responds to a remote Home signal while CatTV is in memory.</string>
+    <string name="shortcut_consent">If Home opens %1$s, CatTV can return on the system Home signal. It does not read other keys or screen content.\n\nRequires CatTV in memory and firmware that sends this signal. For use after a reboot, configure startup separately.</string>
+    <string name="shortcut_grant">Background launch requires Display over other apps. This lets apps show windows above other apps. CatTV draws no overlays. After granting access, return and confirm.</string>
+    <string name="shortcut_on">Enable</string>
+    <string name="shortcut_off">Disable</string>
+    <string name="shortcut_off_hint">Stop responding to the Home signal? This leaves your Android Home selection intact.</string>
+    <string name="shortcut_failed">Cannot enable this mode. Check the Home app, permission and return service.</string>
+    <string name="shortcut_test">Open an app and press Home on your remote. Test Home checks the system default without sending a button signal.</string>
+    <string name="shortcut_received">Received system Home button signal</string>
+    <string name="shortcut_request">Requested CatTV launch on Home button</string>
+    <string name="direct_home">Direct Home picker</string>
+    <string name="direct_access">Direct accessibility settings</string>
+    <string name="quiet_title">Limit system apps</string>
+    <string name="quiet_both">Disable recommendations and analytics</string>
+    <string name="quiet_analytics">Xiaomi analytics</string>
+    <string name="quiet_recommendations">Android TV recommendations</string>
+    <string name="quiet_confirm">Disable for the TV owner until restored? CatTV checks each package individually and saves its previous state.</string>
+    <string name="quiet_analytics_risk">Xiaomi statistics reporting may stop.</string>
+    <string name="quiet_suggestions_risk">Recommendations and channels may disappear from stock Home.</string>
+    <string name="quiet_undo_hint">Undo in Background apps. Restore packages before uninstalling CatTV. Memory savings are not guaranteed.</string>
+    <string name="quiet_apply">Check and disable</string>
+    <string name="quiet_restore">Restore</string>
+    <string name="quiet_restore_hint">Check the saved state against Android and restore the original state? Unconfirmed records cannot authorize changes.</string>
+    <string name="quiet_backups">Saved system package states · verify and restore</string>
+    <string name="quiet_applied">Android confirmed package disabled</string>
+    <string name="quiet_restored">Original package state confirmed</string>
+    <string name="quiet_unconfirmed">State unconfirmed. Check App info and the saved record before retrying.</string>
+    <string name="quiet_conflict">Package state changed. Check Android app settings.</string>
+    <string name="quiet_unsupported">Safety checks did not pass. Package skipped.</string>
+    <string name="quiet_skipped">Operation skipped</string>
+</resources>

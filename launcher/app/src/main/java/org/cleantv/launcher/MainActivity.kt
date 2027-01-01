@@ -113,6 +113,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         resumed = true
+        HomeShortcut.sync(this)
         TvDiagnostics.event(this, "return_to_home")
         homeFocused = hasWindowFocus()
         network()
@@ -310,8 +311,9 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
             val home = resolvedHome()
-            val stock = home.label?.takeUnless { home.ours || HomeReturn.active(this@MainActivity,
-                HomeReturn.target(this@MainActivity, home)) }
+            val target = HomeReturn.target(this@MainActivity, home)
+            val stock = home.label?.takeUnless { home.ours || HomeReturn.active(this@MainActivity, target)
+                || HomeShortcut.ready(this@MainActivity, target) }
             addView(text(getString(if (stock == null) R.string.home_invite else R.string.return_invite), 16, true), -1, px(22))
             val hint = if (stock == null) getString(R.string.home_invite_hint) else getString(R.string.return_hint, stock)
             addView(text(hint, 13).apply {

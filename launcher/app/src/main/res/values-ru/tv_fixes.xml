@@ -1,0 +1,37 @@
+<resources>
+    <string name="tv_menu">Открыть настройки ТВ</string>
+    <string name="manual_access">Прошивка не открывает этот раздел напрямую. Выбор сохранён. Откройте настройки ТВ → Настройки устройства → Специальные возможности → Возврат в CatTV.\n\nЕсли службы нет, выберите «Закрепить CatTV через ADB». До Android 13 включительно доступен также режим «Кнопка „Домой“ без спец. возможностей».</string>
+    <string name="manual_default">На этом ТВ нет доступного окна выбора. Проверьте раздел «Приложения» в настройках ТВ. В CatTV также можно выбрать «Закрепить CatTV через ADB».</string>
+    <string name="manual_overlay">Откройте настройки ТВ → Приложения → Специальный доступ → Поверх других приложений. Разрешите CatTV, затем вернитесь и включите выбранный режим. Если пункта нет, используйте назначение HOME через ADB.</string>
+    <string name="shortcut_title">Кнопка «Домой» без спец. возможностей</string>
+    <string name="shortcut_hint">Для ТВ без службы возврата. Работает по сигналу кнопки с пульта, пока CatTV остаётся в памяти.</string>
+    <string name="shortcut_consent">Если по кнопке «Домой» открывается %1$s, CatTV попробует вернуться по системному сигналу этой кнопки. Другие кнопки и содержимое экрана он не читает.\n\nРаботает, пока процесс CatTV в памяти и прошивка передаёт сигнал. Для включения после перезагрузки настройте запуск CatTV отдельно.</string>
+    <string name="shortcut_grant">Для запуска из фона нужен особый доступ «Поверх других приложений». Он позволяет показывать окна поверх любых приложений. CatTV не рисует таких окон. После выдачи доступа вернитесь и подтвердите включение.</string>
+    <string name="shortcut_on">Включить</string>
+    <string name="shortcut_off">Отключить</string>
+    <string name="shortcut_off_hint">Отключить возврат по сигналу кнопки «Домой»? Выбор основного экрана в Android останется прежним.</string>
+    <string name="shortcut_failed">Не удалось включить режим. Проверьте домашний экран, разрешение и службу возврата.</string>
+    <string name="shortcut_test">Откройте приложение и нажмите домик на пульте. Пункт «Проверить „Домой“» проверяет выбор Android, без сигнала кнопки.</string>
+    <string name="shortcut_received">Получен системный сигнал кнопки «Домой»</string>
+    <string name="shortcut_request">Запрошен запуск CatTV по кнопке «Домой»</string>
+    <string name="direct_home">Прямой выбор HOME</string>
+    <string name="direct_access">Прямой вход в специальные возможности</string>
+    <string name="quiet_title">Ограничение системных приложений</string>
+    <string name="quiet_both">Отключить рекомендации и аналитику</string>
+    <string name="quiet_analytics">Аналитика Xiaomi</string>
+    <string name="quiet_recommendations">Рекомендации Android TV</string>
+    <string name="quiet_confirm">Отключить для владельца ТВ до восстановления? CatTV проверит каждый пакет отдельно и сохранит исходное состояние.</string>
+    <string name="quiet_analytics_risk">Может прекратиться отправка статистики Xiaomi.</string>
+    <string name="quiet_suggestions_risk">Могут исчезнуть подборки и каналы в штатном меню.</string>
+    <string name="quiet_undo_hint">Отмена в разделе «Фоновые приложения». Перед удалением CatTV восстановите пакеты. Объём освобождённой памяти не гарантирован.</string>
+    <string name="quiet_apply">Проверить и отключить</string>
+    <string name="quiet_restore">Восстановить</string>
+    <string name="quiet_restore_hint">Сверить сохранённое состояние с Android и вернуть прежний режим пакета? Если запись не подтверждена, автоматической смены не будет.</string>
+    <string name="quiet_backups">Сохранённые состояния системных пакетов · проверка и откат</string>
+    <string name="quiet_applied">Отключение пакета подтверждено Android</string>
+    <string name="quiet_restored">Исходное состояние пакета подтверждено</string>
+    <string name="quiet_unconfirmed">Состояние не подтверждено. Проверьте «О приложении» и сохранённую запись перед повтором.</string>
+    <string name="quiet_conflict">Состояние пакета изменилось. Проверьте его в настройках Android.</string>
+    <string name="quiet_unsupported">Проверка безопасности не пройдена. Пакет пропущен.</string>
+    <string name="quiet_skipped">Операция пропущена</string>
+</resources>

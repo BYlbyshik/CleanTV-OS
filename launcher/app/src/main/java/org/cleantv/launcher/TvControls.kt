@@ -55,7 +55,8 @@ internal class TvControls(
             val request = Intent(action)
             val info = runCatching {
                 host.packageManager.queryIntentActivities(request, PackageManager.MATCH_DEFAULT_ONLY)
-                    .map { it.activityInfo }.firstOrNull { host.canOpenPublicActivity(it, requireSystem = true) }
+                    .map { it.activityInfo }.firstOrNull { host.canOpenPublicActivity(it, requireSystem = true)
+                        && HomeShortcutPolicy.screen(it.name, it.targetActivity) }
             }.getOrNull() ?: continue
             screens[label] = request.setClassName(info.packageName, info.name)
             return
