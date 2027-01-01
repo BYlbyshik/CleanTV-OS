@@ -1,5 +1,9 @@
 # CatTV
 
+**0.3.4** · В [анализе процессов](BACKGROUND.md) на MiTV-MSSP3 доступны PatchWall, Xiaomi TV+ и отдельный выбор каналов PatchWall. Убрана дополнительная задержка при загрузке. Для Android 11 добавлен [быстрый возврат через ADB](STARTUP.md) с отдельным согласием.
+
+**0.3.4** · [Process analysis](BACKGROUND.md#english) on MiTV-MSSP3 now supports PatchWall, Xiaomi TV+ and a separate choice for PatchWall channels. Boot launch no longer waits five extra seconds. Android 11 has an opt-in [quick return via local ADB](STARTUP.md#english).
+
 **0.3.3** · Если на ТВ не открывается раздел специальных возможностей, в [настройках запуска](STARTUP.md) есть ручной путь и режим реакции на сигнал кнопки «Домой». В [анализе процессов](BACKGROUND.md) на MiTV-MSSP3 доступны отдельные подтверждаемые изменения для рекомендаций Android TV и аналитики Xiaomi. Системные пакеты не изменяются автоматически.
 
 **0.3.3** · If the TV cannot open accessibility settings directly, [Startup](STARTUP.md#english) explains the manual route and a separate Home button fallback. [Process analysis](BACKGROUND.md#english) on MiTV-MSSP3 now provides explicit, reversible changes to Android TV recommendations and Xiaomi analytics. AutoCare never changes system packages.
@@ -62,7 +66,7 @@ bash gradlew testDebugUnitTest lintDebug assembleRelease assembleDebug
 
 ```sh
 adb devices -l
-adb -s SERIAL install -r ../out/CatTV-0.3.3/CatTV-0.3.3.apk
+adb -s SERIAL install -r ../out/CatTV-0.3.4/CatTV-0.3.4.apk
 adb -s SERIAL shell am start -W -n org.cleantv.launcher/.MainActivity
 ```
 

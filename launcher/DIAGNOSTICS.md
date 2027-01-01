@@ -1,5 +1,9 @@
 # Диагностика CatTV
 
+В 0.3.4 сравните «Основной HOME», «Системный HOME при загрузке» и роль CatTV. Запрос при загрузке проверяется без категории DEFAULT. Фактическое открытие проверьте после перезагрузки. В Android 11 при включённом ускорении отдельно записывается запрос быстрого возврата через ADB или отсутствие подтверждения. Снимок активностей используется для проверки штатного экрана в памяти и в файл не попадает.
+
+In 0.3.4 compare the current Home, Home at boot (resolved without DEFAULT) and the CatTV role. Verify the result after reboot. On Android 11, quick return events indicate an ADB launch request or lack of confirmation. The activity dump is discarded after the foreground check.
+
 В 0.3.3 строки «Прямой выбор HOME» и «Прямой вход в специальные возможности» показывают наличие доступной системной страницы. Раздел может быть доступен через общие настройки даже при отрицательном результате. Для проверки [режима кнопки «Домой»](STARTUP.md) включите запись, перейдите в другое приложение и нажмите домик на пульте. Сравните получение сигнала, запрос запуска и открытие CatTV. Запись об изменении системного пакета содержит только код результата. Адреса, команды, содержимое окон и список кнопок в журнал не записываются.
 
 In 0.3.3 the direct settings indicators report available Android handlers. The same sections may still exist inside TV settings. With recording enabled, test Home from another app and compare the system button signal, launch request and actual appearance of CatTV. Only fixed outcome codes are recorded for package changes.
